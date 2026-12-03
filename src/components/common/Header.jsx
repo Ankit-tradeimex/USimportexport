@@ -6,167 +6,241 @@ import { useState } from 'react';
 import { Menu, X, ChevronDown, Ship, Globe2, ArrowUpRight, Sparkles } from 'lucide-react';
 import ThemeToggle from '../utils/ThemeToggle';
 
-const navLinks = [
+/*
+  The menu comes from the CMS (Navigation -> Header). An item with sub-links becomes a dropdown.
+  If the CMS has no header menu, or its database is down, this built-in menu is used instead.
+*/
+const FALLBACK_NAV = [
+  { label: 'About', url: '/about', newTab: false, children: [] },
   {
-    name: 'About',
-    href: '/about',
+    label: 'Data',
+    url: '#',
+    newTab: false,
+    children: [
+      { label: 'US Import Data', url: '/us-import-data', newTab: false },
+      { label: 'US Export Data', url: '/us-export-data', newTab: false },
+    ],
   },
-  {
-    name: 'Search Live Data',
-    href: '/search-live-data',
-  },
-  {
-    name: 'Faqs',
-    href: '/faqs',
-  },
-  {
-    name: 'Blogs',
-    href: '/blogs',
-  },
-  {
-    name: 'Contact Us',
-    href: '/contact-us',
-  },
+  { label: 'Search Live Data', url: '/search-live-data', newTab: false, children: [] },
+  { label: 'Faqs', url: '/faqs', newTab: false, children: [] },
+  { label: 'Blogs', url: '/blogs', newTab: false, children: [] },
+  { label: 'Contact Us', url: '/contact-us', newTab: false, children: [] },
 ];
 
-export default function Navbar() {
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [dataOpen, setDataOpen] = useState(false);
-  const [mobileDataOpen, setMobileDataOpen] = useState(false);
+// the CMS has no description or icon for a sub-link, so they are kept here, by address
+const DROPDOWN_META = {
+  '/us-import-data': {
+    description: 'Explore incoming shipments and US import records.',
+    icon: Ship,
+  },
+  '/us-export-data': {
+    description: 'Discover outgoing shipments and export records.',
+    icon: Globe2,
+  },
+};
+const metaFor = (url) => DROPDOWN_META[url] ?? { description: '', icon: ArrowUpRight };
 
-  const dataLinks = [
-    {
-      name: 'US Import Data',
-      description: 'Explore incoming shipments and US import records.',
-      href: '/us-import-data',
-      icon: Ship,
-    },
-    {
-      name: 'US Export Data',
-      description: 'Discover outgoing shipments and export records.',
-      href: '/us-export-data',
-      icon: Globe2,
-    },
-  ];
+const AI_SEARCH_URL = '/ai-search'; // the highlighted pill below is built in, so it is skipped in the menu
+
+const linkProps = (item) => (item.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {});
+
+function DesktopDropdown({ item }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+    >
+      <button
+        onClick={() => setOpen(!open)}
+        onKeyDown={(e) => {
+          if (e.key === 'Escape') setOpen(false);
+        }}
+        aria-expanded={open}
+        aria-haspopup="true"
+        className={`flex items-center gap-1.5 font-heading text-base font-semibold transition-colors ${
+          open ? 'text-[#B31942]' : 'text-black dark:text-white hover:text-[#B31942]'
+        }`}
+      >
+        {item.label}
+        <ChevronDown
+          size={16}
+          className={`transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+
+      <div
+        className={`absolute left-1/2 top-full z-50 w-[390px] -translate-x-1/2 pt-5 transition-all duration-200 ${
+          open ? 'visible translate-y-0 opacity-100' : 'invisible translate-y-2 opacity-0'
+        }`}
+      >
+        <div className="rounded-2xl border border-slate-100 bg-white dark:bg-slate-900 dark:border-white/10 p-3 shadow-[0_15px_50px_rgba(15,23,42,0.12)]">
+          <div className="px-3 pb-3 pt-2">
+            <p className="font-heading text-xs font-bold uppercase tracking-wider text-slate-400">
+              Explore Trade Data
+            </p>
+          </div>
+
+          {item.children.map((child) => {
+            const { description, icon: Icon } = metaFor(child.url);
+
+            return (
+              <Link
+                key={`${child.label}-${child.url}`}
+                href={child.url}
+                {...linkProps(child)}
+                onClick={() => setOpen(false)}
+                className="group flex items-center gap-4 rounded-xl p-3 transition-all hover:bg-[#fff0f086] dark:hover:bg-white/10"
+              >
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#feeaea] text-[#B31942] transition-colors group-hover:bg-[#fcd8d8]">
+                  <Icon size={23} strokeWidth={1.8} />
+                </div>
+
+                <div className="flex-1">
+                  <p className="font-heading text-sm font-bold text-slate-800 dark:text-white transition-colors group-hover:text-[#B31942]">
+                    {child.label}
+                  </p>
+                  {description && (
+                    <p className="mt-1 font-body text-xs leading-relaxed text-slate-500 dark:text-white/70">
+                      {description}
+                    </p>
+                  )}
+                </div>
+
+                <ArrowUpRight
+                  size={17}
+                  className="text-slate-300 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#B31942]"
+                />
+              </Link>
+            );
+          })}
+
+          <div className="mt-2 border-t border-slate-100 dark:border-white/10 px-3 py-3">
+            <p className="font-body text-xs text-slate-500 dark:text-white/70">
+              Access US trade intelligence in one place.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MobileDropdown({ item, onNavigate }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div>
+      <button
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-center justify-between py-3 font-heading text-sm font-semibold text-slate-700 dark:text-white transition-colors hover:text-[#B31942]"
+        aria-expanded={open}
+      >
+        {item.label}
+        <ChevronDown size={18} className={`transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+
+      {open && (
+        <div className="mb-3 flex flex-col gap-1 pl-3">
+          {item.children.map((child) => {
+            const { description, icon: Icon } = metaFor(child.url);
+
+            return (
+              <Link
+                key={`${child.label}-${child.url}`}
+                href={child.url}
+                {...linkProps(child)}
+                onClick={onNavigate}
+                className="flex items-center gap-3 rounded-lg p-3 hover:bg-[#F0F8FE]"
+              >
+                <Icon size={19} className="text-[#B31942]" />
+
+                <div>
+                  <p className="font-heading text-sm font-semibold text-slate-800 dark:text-white transition-colors hover:text-[#B31942]">
+                    {child.label}
+                  </p>
+                  {description && (
+                    <p className="font-body text-xs text-slate-500 dark:text-white/70">
+                      {description}
+                    </p>
+                  )}
+                </div>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Logo({ settings }) {
+  const light = settings.logoLight ?? settings.logoDark;
+  const dark = settings.logoDark ?? settings.logoLight;
+  const alt = settings.siteName || 'US TradeData Logo';
+
+  if (!light) {
+    return <Image src="/assets/logos/logo.png" alt={alt} width={120} height={55} priority />;
+  }
+
+  const different = dark !== light;
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={light}
+        alt={alt}
+        className={`h-[55px] w-auto max-w-[180px] object-contain ${different ? 'dark:hidden' : ''}`}
+      />
+      {different && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={dark}
+          alt={alt}
+          className="hidden h-[55px] w-auto max-w-[180px] object-contain dark:block"
+        />
+      )}
+    </>
+  );
+}
+
+export default function Navbar({ nav = [], settings = {} }) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const items = (nav.length > 0 ? nav : FALLBACK_NAV).filter((i) => i.url !== AI_SEARCH_URL);
+  const loginUrl = settings.loginUrl || '/login';
+  const signupUrl = settings.signupUrl || '/register';
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white dark:bg-transparent backdrop-blur-md">
       <nav className="mx-auto flex w-full items-center justify-between px-5 py-3 lg:px-10">
         {/* Logo */}
         <Link href="/" className="shrink-0">
-          <Image
-            src="/assets/logos/logo.png"
-            alt="US TradeData Logo"
-            width={120}
-            height={55}
-            priority
-          />
+          <Logo settings={settings} />
         </Link>
 
         {/* Desktop Navigation */}
         <div className="hidden items-center gap-7 lg:flex">
-          {navLinks.slice(0, 1).map((link) => (
-            <Link
-              key={link.name}
-              href={link.href}
-              className="font-heading text-base font-semibold text-black dark:text-white transition-colors hover:text-[#B31942]"
-            >
-              {link.name}
-            </Link>
-          ))}
-
-          {/* Data Dropdown */}
-          <div
-            className="relative"
-            onMouseEnter={() => setDataOpen(true)}
-            onMouseLeave={() => setDataOpen(false)}
-          >
-            <button
-              onClick={() => setDataOpen(!dataOpen)}
-              onKeyDown={(e) => {
-                if (e.key === 'Escape') setDataOpen(false);
-              }}
-              aria-expanded={dataOpen}
-              aria-haspopup="true"
-              className={`flex items-center gap-1.5 font-heading text-base font-semibold transition-colors ${
-                dataOpen ? 'text-[#B31942]' : 'text-black dark:text-white hover:text-[#B31942]'
-              }`}
-            >
-              Data
-              <ChevronDown
-                size={16}
-                className={`transition-transform duration-200 ${dataOpen ? 'rotate-180' : ''}`}
-              />
-            </button>
-
-            {/* Dropdown Menu */}
-            <div
-              className={`absolute left-1/2 top-full z-50 w-[390px] -translate-x-1/2 pt-5 transition-all duration-200 ${
-                dataOpen ? 'visible translate-y-0 opacity-100' : 'invisible translate-y-2 opacity-0'
-              }`}
-            >
-              <div className="rounded-2xl border border-slate-100 bg-white dark:bg-slate-900 dark:border-white/10 p-3 shadow-[0_15px_50px_rgba(15,23,42,0.12)]">
-                <div className="px-3 pb-3 pt-2">
-                  <p className="font-heading text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Explore Trade Data
-                  </p>
-                </div>
-
-                {dataLinks.map((item) => {
-                  const Icon = item.icon;
-
-                  return (
-                    <Link
-                      key={item.name}
-                      href={item.href}
-                      onClick={() => setDataOpen(false)}
-                      className="group flex items-center gap-4 rounded-xl p-3 transition-all hover:bg-[#fff0f086] dark:hover:bg-white/10"
-                    >
-                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#feeaea] text-[#B31942] transition-colors group-hover:bg-[#fcd8d8]">
-                        <Icon size={23} strokeWidth={1.8} />
-                      </div>
-
-                      <div className="flex-1">
-                        <p className="font-heading text-sm font-bold text-slate-800 dark:text-white transition-colors group-hover:text-[#B31942]">
-                          {item.name}
-                        </p>
-
-                        <p className="mt-1 font-body text-xs leading-relaxed text-slate-500 dark:text-white/70">
-                          {item.description}
-                        </p>
-                      </div>
-
-                      <ArrowUpRight
-                        size={17}
-                        className="text-slate-300 transition-all group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[#B31942]"
-                      />
-                    </Link>
-                  );
-                })}
-
-                <div className="mt-2 border-t border-slate-100 dark:border-white/10 px-3 py-3">
-                  <p className="font-body text-xs text-slate-500 dark:text-white/70">
-                    Access US trade intelligence in one place.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Remaining Links */}
-          {navLinks.slice(1).map((link) => (
-            <Link
-              key={link.name}
-              href={link.href}
-              className="font-heading text-base font-semibold text-black dark:text-white transition-colors hover:text-[#B31942]"
-            >
-              {link.name}
-            </Link>
-          ))}
+          {items.map((item) =>
+            item.children.length > 0 ? (
+              <DesktopDropdown key={`${item.label}-${item.url}`} item={item} />
+            ) : (
+              <Link
+                key={`${item.label}-${item.url}`}
+                href={item.url}
+                {...linkProps(item)}
+                className="font-heading text-base font-semibold text-black dark:text-white transition-colors hover:text-[#B31942]"
+              >
+                {item.label}
+              </Link>
+            ),
+          )}
 
           {/* AI Live Search - Featured Navigation Link */}
           <Link
-            href="/ai-search"
+            href={AI_SEARCH_URL}
             className="group relative inline-flex items-center gap-1 overflow-hidden rounded-full border border-[#B31942]/20 bg-gradient-to-r from-[#fff3f5] via-white to-[#eef6ff] px-2 py-2 font-heading text-sm font-bold text-[#0A3161] shadow-sm transition-all duration-300 hover:border-[#B31942]/40 hover:shadow-[0_8px_25px_rgba(179,25,66,0.15)] dark:border-white/15 dark:from-[#B31942]/20 dark:via-slate-900 dark:to-[#0A3161]/50 dark:text-white"
           >
             {/* Animated glow */}
@@ -184,14 +258,14 @@ export default function Navbar() {
         <div className="hidden items-center gap-6 lg:flex">
           <ThemeToggle />
           <Link
-            href="/login"
+            href={loginUrl}
             className="font-heading text-base font-semibold text-black dark:text-white transition hover:text-[#B31942]"
           >
             Login
           </Link>
 
           <Link
-            href="/register"
+            href={signupUrl}
             className="flex items-center gap-2 rounded-lg gradient px-5 py-3 font-heading text-sm font-bold text-white shadow-sm transition-all hover:shadow-md"
           >
             Get Started
@@ -218,75 +292,30 @@ export default function Navbar() {
       {mobileOpen && (
         <div className="bg-white dark:bg-slate-950 px-5 py-5 shadow-lg lg:hidden">
           <div className="flex flex-col">
-            {navLinks.slice(0, 1).map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className="py-3 font-heading text-sm font-semibold text-slate-700 dark:text-white transition-colors hover:text-[#B31942]"
-              >
-                {link.name}
-              </Link>
-            ))}
-
-            {/* Mobile Data Dropdown */}
-            <div className="">
-              <button
-                onClick={() => setMobileDataOpen(!mobileDataOpen)}
-                className="flex w-full items-center justify-between py-3 font-heading text-sm font-semibold text-slate-700 dark:text-white transition-colors hover:text-[#B31942]"
-                aria-expanded={mobileDataOpen}
-              >
-                Data
-                <ChevronDown
-                  size={18}
-                  className={`transition-transform ${mobileDataOpen ? 'rotate-180' : ''}`}
+            {items.map((item) =>
+              item.children.length > 0 ? (
+                <MobileDropdown
+                  key={`${item.label}-${item.url}`}
+                  item={item}
+                  onNavigate={() => setMobileOpen(false)}
                 />
-              </button>
-
-              {mobileDataOpen && (
-                <div className="mb-3 flex flex-col gap-1 pl-3">
-                  {dataLinks.map((item) => {
-                    const Icon = item.icon;
-
-                    return (
-                      <Link
-                        key={item.name}
-                        href={item.href}
-                        onClick={() => setMobileOpen(false)}
-                        className="flex items-center gap-3 rounded-lg p-3 hover:bg-[#F0F8FE]"
-                      >
-                        <Icon size={19} className="text-[#B31942]" />
-
-                        <div>
-                          <p className="font-heading text-sm font-semibold text-slate-800 dark:text-white transition-colors hover:text-[#B31942]">
-                            {item.name}
-                          </p>
-                          <p className="font-body text-xs text-slate-500 dark:text-white/70">
-                            {item.description}
-                          </p>
-                        </div>
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {navLinks.slice(1).map((link) => (
-              <Link
-                key={link.name}
-                href={link.href}
-                onClick={() => setMobileOpen(false)}
-                className="py-3 font-heading text-sm font-semibold text-slate-700 dark:text-white transition-colors hover:text-[#B31942]"
-              >
-                {link.name}
-              </Link>
-            ))}
+              ) : (
+                <Link
+                  key={`${item.label}-${item.url}`}
+                  href={item.url}
+                  {...linkProps(item)}
+                  onClick={() => setMobileOpen(false)}
+                  className="py-3 font-heading text-sm font-semibold text-slate-700 dark:text-white transition-colors hover:text-[#B31942]"
+                >
+                  {item.label}
+                </Link>
+              ),
+            )}
 
             {/* Mobile Actions */}
             <div className="mt-4 flex flex-col gap-3">
               <Link
-                href="/login"
+                href={loginUrl}
                 onClick={() => setMobileOpen(false)}
                 className="py-2 font-heading text-sm font-semibold text-slate-700 dark:text-white transition hover:text-[#B31942]"
               >
@@ -294,7 +323,7 @@ export default function Navbar() {
               </Link>
 
               <Link
-                href="/register"
+                href={signupUrl}
                 onClick={() => setMobileOpen(false)}
                 className="rounded-lg gradient px-5 py-3 text-center font-heading text-sm font-bold text-white"
               >

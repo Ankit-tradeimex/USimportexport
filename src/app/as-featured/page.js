@@ -6,14 +6,14 @@ import FeaturedGrid from '@/components/featured/FeaturedGrid';
 
 import { SITE_URL, getFeaturedList } from '@/lib/featured';
 
-/* /as-featured : every publication that featured USImportdata */
+import { cmsMetadata } from '@/lib/cms/metadata';
 
-export const metadata = {
-  title: 'USImportData Media Coverage | USImportdata',
-  description:
-    'USImportData.com has been referenced by leading global media platforms, financial publications, and policy analysts for accurate, shipment-level trade data and market intelligence.',
-  alternates: { canonical: `${SITE_URL}/as-featured` },
-};
+export async function generateMetadata() {
+  return cmsMetadata('/as-featured', {
+    title: 'As Featured | USImportdata',
+    description: 'Your old description here.',
+  });
+}
 
 // Synchronous route component: it only renders the Suspense boundary.
 export default function Page() {

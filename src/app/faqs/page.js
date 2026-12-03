@@ -1,9 +1,9 @@
-export const metadata = {
-  title: 'FAQs on US Import, Export & Trade Data - USimportdata',
-  description:
-    'Explore our comprehensive FAQ section to learn about US import-export data, shipment details, & how our US trade data solutions support your business decisions.',
-  alternates: { canonical: '/faqs' },
-};
+import Home from '@/pages/Home';
+import { cmsMetadata } from '@/lib/cms/metadata';
+
+export async function generateMetadata() {
+  return cmsMetadata('/faqs');
+}
 
 import FaqPage from '@/pages/FaqPage';
 
