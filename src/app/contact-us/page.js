@@ -1,4 +1,4 @@
-import ContactPage from '@/pages/ContactPage';
+import ContactPage from '@/views/ContactPage';
 import { cmsMetadata } from '@/lib/cms/metadata';
 
 export async function generateMetadata() {

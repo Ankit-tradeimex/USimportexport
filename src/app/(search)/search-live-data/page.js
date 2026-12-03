@@ -1,4 +1,4 @@
-import LiveSearchPage from '@/pages/LiveSearchPage';
+import LiveSearchPage from '@/views/LiveSearchPage';
 import { Suspense } from 'react';
 
 export const metadata = {

@@ -1,4 +1,4 @@
-import Home from '@/pages/Home';
+import Home from '@/views/Home';
 import { cmsMetadata } from '@/lib/cms/metadata';
 
 export async function generateMetadata() {

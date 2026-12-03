@@ -1,4 +1,4 @@
-import LegalPage from '@/pages/LegalPage';
+import LegalPage from '@/views/LegalPage';
 import { legalMetadata } from '@/lib/legal';
 import { cmsMetadata } from '@/lib/cms/metadata';
 

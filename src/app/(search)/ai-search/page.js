@@ -1,4 +1,4 @@
-import AiSearchPage from '@/pages/AiSearchPage';
+import AiSearchPage from '@/views/AiSearchPage';
 import { Suspense } from 'react';
 
 export const metadata = {

@@ -1,4 +1,4 @@
-import TradeDataPage from '@/pages/TradeDataPage';
+import TradeDataPage from '@/views/TradeDataPage';
 import { TRADE_DATA } from '@/data/tradeData';
 
 export const metadata = {

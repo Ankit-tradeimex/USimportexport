@@ -1,6 +1,6 @@
 import { cmsMetadata } from '@/lib/cms/metadata';
 
-import AboutPage from '@/pages/AboutPage';
+import AboutPage from '@/views/AboutPage';
 import React from 'react';
 export async function generateMetadata() {
   return cmsMetadata('/about');

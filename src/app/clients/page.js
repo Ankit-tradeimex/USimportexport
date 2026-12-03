@@ -1,4 +1,4 @@
-import ClientsPage from '@/pages/ClientsPage';
+import ClientsPage from '@/views/ClientsPage';
 import React from 'react';
 import { cmsMetadata } from '@/lib/cms/metadata';
 
