@@ -73,3 +73,134 @@ h6 {
 .gradient-dark {
   background: linear-gradient(to right, #ff5a73, #5dbaf6);
 }
+
+/* ---------- text from the CMS text editor (components/common/RichText.jsx) ---------- */
+.rich > :first-child {
+  margin-top: 0;
+}
+.rich > :last-child {
+  margin-bottom: 0;
+}
+.rich p {
+  margin: 1rem 0 0;
+}
+.rich h2,
+.rich h3,
+.rich h4 {
+  margin: 1.5rem 0 0.5rem;
+  font-weight: 600;
+  line-height: 1.25;
+  color: #0f172a;
+}
+.rich h2 {
+  font-size: 1.5rem;
+}
+.rich h3 {
+  font-size: 1.25rem;
+}
+.rich h4 {
+  font-size: 1.1rem;
+}
+.rich a {
+  color: #0a3161;
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.rich a:hover {
+  color: #b31942;
+}
+.rich ul,
+.rich ol {
+  margin: 1rem 0 0;
+  padding-left: 1.5rem;
+}
+.rich ul {
+  list-style: disc;
+}
+.rich ol {
+  list-style: decimal;
+}
+.rich li {
+  margin-top: 0.35rem;
+}
+.rich blockquote {
+  margin: 1rem 0 0;
+  padding-left: 1rem;
+  border-left: 3px solid #cbd5e1;
+  font-style: italic;
+}
+.rich hr {
+  margin: 1.5rem 0;
+  border: 0;
+  border-top: 1px solid #e2e8f0;
+}
+/* wide tables scroll sideways on a phone instead of breaking the layout */
+.rich table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  margin: 1rem 0 0;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+.rich th,
+.rich td {
+  min-width: 6rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid #e2e8f0;
+  text-align: left;
+  vertical-align: top;
+}
+.rich th {
+  background: #f1f5f9;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.dark .rich h2,
+.dark .rich h3,
+.dark .rich h4 {
+  color: #fff;
+}
+.dark .rich a {
+  color: #5dbaf6;
+}
+.dark .rich a:hover {
+  color: #ff5a73;
+}
+.dark .rich blockquote {
+  border-left-color: rgba(255, 255, 255, 0.25);
+}
+.dark .rich hr {
+  border-top-color: rgba(255, 255, 255, 0.15);
+}
+.dark .rich th,
+.dark .rich td {
+  border-color: rgba(255, 255, 255, 0.15);
+}
+.dark .rich th {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* ---------- added: H1 and the text-size presets from the text editor ---------- */
+.rich h1 {
+  margin: 1.5rem 0 0.75rem;
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: #0f172a;
+}
+.dark .rich h1 {
+  color: #fff;
+}
+.rich .fs-sm {
+  font-size: 0.875em;
+}
+.rich .fs-lg {
+  font-size: 1.25em;
+}
+.rich .fs-xl {
+  font-size: 1.6em;
+}

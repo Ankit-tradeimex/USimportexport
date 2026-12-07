@@ -226,7 +226,7 @@ export default function TestimonialsSection() {
         {mounted ? (
           <>
             <SliderRow items={ROW_ONE} animate={animate} delay={0} />
-            <SliderRow items={ROW_TWO} reverse animate={animate} delay={0} />
+            {/* <SliderRow items={ROW_TWO} reverse animate={animate} delay={0} /> */}
           </>
         ) : (
           // reserves space so the page doesn't jump when the sliders mount

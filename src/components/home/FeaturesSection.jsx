@@ -2,31 +2,45 @@
 
 import { useEffect, useRef, useState } from 'react';
 import AnimatedText from '../utils/AnimatedText';
+import RichText from '../common/RichText';
 
 /* ------------------------------------------------------------------ */
-/* Content (edit freely)                                               */
+/* Built-in content: shown until the CMS has its own                   */
+/* (CMS -> Pages -> Home -> Why Choose Us)                             */
 /* ------------------------------------------------------------------ */
+const DEFAULTS = {
+  badge: 'Why Choose Us',
+  heading: 'Access US Import-Export Data By',
+  highlight: 'Country, HS Code, Company, Port, and Products',
+  paragraph1:
+    '<p>Discover answers to your questions about US import and export data. Our live search comes with advanced filters for HS code, company, country, port and product, so you can stay informed and access US maritime shipment data without hassle.</p>',
+  paragraph2:
+    '<p>Our importers-exporters database helps you find top US buyers and suppliers with ease. Search US buyers data and US suppliers data to get a list of the top importers and exporters for your product, and enjoy the benefits below.</p>',
+  buttonLabel: 'Explore Live Trade Data',
+  buttonLink: '#search',
+};
+
 const FILTERS = ['Country', 'HS Code', 'Company', 'Port', 'Product'];
 
 const FEATURES = [
   {
     title: 'Simultaneous US Trade Insights',
-    text: 'See US import and US export data side by side. Live search gives you insights across both directions of trade in a single view.',
+    text: '<p>See US import and US export data side by side. Live search gives you insights across both directions of trade in a single view.</p>',
     art: 'insights',
   },
   {
     title: 'Improved Decision-Making',
-    text: 'Live import-export search and customized reports by company help your team make faster, better-informed decisions.',
+    text: '<p>Live import-export search and customized reports by company help your team make faster, better-informed decisions.</p>',
     art: 'decision',
   },
   {
     title: 'Enhanced Market Intelligence',
-    text: 'Connect with new importers and exporters in the USA. Find high-paying buyers or quality suppliers from our verified data.',
+    text: '<p>Connect with new importers and exporters in the USA. Find high-paying buyers or quality suppliers from our verified data.</p>',
     art: 'market',
   },
   {
     title: 'Increased Transparency',
-    text: 'Transparency matters in global trade. Live search gives your business clear visibility into US shipment data.',
+    text: '<p>Transparency matters in global trade. Live search gives your business clear visibility into US shipment data.</p>',
     art: 'transparency',
   },
 ];
@@ -255,9 +269,33 @@ const ART = {
 /* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
-export default function FeaturesSection() {
+// the CMS value when the CMS has published this section, otherwise the built-in one
+const pick = (content, key) =>
+  content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
+
+// `content` is the published Why Choose Us section from the CMS, or null
+export default function FeaturesSection({ content = null }) {
   const [headRef, headIn] = useInView();
   const [gridRef, gridIn] = useInView(0.1);
+
+  const badge = pick(content, 'badge');
+  const heading = pick(content, 'heading');
+  const highlight = pick(content, 'highlight');
+  const paragraph1 = pick(content, 'paragraph1'); // HTML from the text editor
+  const paragraph2 = pick(content, 'paragraph2');
+  const buttonLabel = pick(content, 'buttonLabel');
+  const buttonLink = pick(content, 'buttonLink') || DEFAULTS.buttonLink;
+
+  const cmsFilters = Array.isArray(content?.filters)
+    ? content.filters.map((f) => f?.text).filter(Boolean)
+    : null;
+  const filters = cmsFilters ?? FILTERS;
+
+  // the four cards keep their illustrations; the CMS gives each one a title and text
+  const features = FEATURES.map((f, i) => {
+    const c = Array.isArray(content?.cards) ? content.cards[i] : null;
+    return { ...f, title: c?.title ?? f.title, text: c?.text ?? f.text };
+  });
 
   return (
     <section className="relative isolate overflow-hidden bg-white px-6 py-20 dark:bg-slate-950 lg:px-10 lg:py-28">
@@ -277,9 +315,11 @@ export default function FeaturesSection() {
           }`}
         >
           <div>
-            <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-sky-200 dark:backdrop-blur">
-              Why Choose Us
-            </span>
+            {badge ? (
+              <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-sky-200 dark:backdrop-blur">
+                {badge}
+              </span>
+            ) : null}
             {/* <h2 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 sm:text-5xl">
               Access US Import-Export Data By{" "}
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent">
@@ -288,15 +328,16 @@ export default function FeaturesSection() {
             </h2> */}
 
             <AnimatedText
-              text="Access US Import-Export Data By"
-              highlight="Country, HS Code, Company, Port, and Products"
+              key={`${heading}|${highlight}`}
+              text={heading}
+              highlight={highlight}
               className="mt-5 dark:text-white  text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 sm:text-5xl"
               delay={0.2}
               stagger={0.08}
               duration={0.7}
             />
             <div className="mt-6 flex flex-wrap gap-2">
-              {FILTERS.map((f) => (
+              {filters.map((f) => (
                 <span
                   key={f}
                   className="rounded-full border border-neutral-200 bg-white px-3.5 py-1.5 text-xs font-medium text-neutral-700 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:backdrop-blur"
@@ -308,22 +349,14 @@ export default function FeaturesSection() {
           </div>
 
           <div className="space-y-4 text-[15px] leading-relaxed text-neutral-600 dark:text-slate-400">
-            <p>
-              Discover answers to your questions about US import and export data. Our live search
-              comes with advanced filters for HS code, company, country, port and product, so you
-              can stay informed and access US maritime shipment data without hassle.
-            </p>
-            <p>
-              Our importers-exporters database helps you find top US buyers and suppliers with ease.
-              Search US buyers data and US suppliers data to get a list of the top importers and
-              exporters for your product, and enjoy the benefits below.
-            </p>
+            <RichText html={paragraph1} />
+            <RichText html={paragraph2} />
           </div>
         </div>
 
         {/* ---------- cards ---------- */}
         <div ref={gridRef} className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-          {FEATURES.map((f, i) => {
+          {features.map((f, i) => {
             const Art = ART[f.art];
             return (
               <article
@@ -355,10 +388,10 @@ export default function FeaturesSection() {
                     {' '}
                     {f.title}
                   </h3>
-                  <p className="mt-3 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
-                    {' '}
-                    {f.text}
-                  </p>
+                  <RichText
+                    html={f.text}
+                    className="mt-3 text-sm leading-relaxed text-neutral-600 dark:text-slate-400"
+                  />
                 </div>
               </article>
             );
@@ -366,15 +399,17 @@ export default function FeaturesSection() {
         </div>
 
         {/* ---------- CTA ---------- */}
-        <div className="mt-12 flex justify-center">
-          <a
-            href="#search"
-            className="inline-flex items-center gap-2 rounded-xl gradient px-6 py-3.5 text-sm font-medium text-white transition dark:shadow-[0_10px_30px_rgba(77,163,255,0.25)] dark:hover:brightness-110"
-          >
-            Explore Live Trade Data
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
+        {buttonLabel ? (
+          <div className="mt-12 flex justify-center">
+            <a
+              href={buttonLink}
+              className="inline-flex items-center gap-2 rounded-xl gradient px-6 py-3.5 text-sm font-medium text-white transition dark:shadow-[0_10px_30px_rgba(77,163,255,0.25)] dark:hover:brightness-110"
+            >
+              {buttonLabel}
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        ) : null}
       </div>
     </section>
   );

@@ -4,14 +4,24 @@ import { useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
 import Image from 'next/image';
 import AnimatedText from '../utils/AnimatedText';
+import RichText from '../common/RichText';
 
 /* ------------------------------------------------------------------ */
-/* Content (edit freely)                                               */
+/* Built-in content: shown until the CMS has its own                   */
+/* (CMS -> Pages -> Home -> Key Features). The icons stay in the code. */
 /* ------------------------------------------------------------------ */
+const DEFAULTS = {
+  badge: 'Key Features',
+  heading: 'USImportData Live Search: Key Features of the',
+  highlight: 'Live US Import-Export Database',
+  image: '/assets/images/globalshipping.webp',
+  imageAlt: 'Global Shipping',
+};
+
 const STEPS = [
   {
     title: 'Comprehensive US Bill of Lading Data Coverage',
-    text: 'Access detailed US trade records with up-to-date USA import-export bill of lading data. Get live insights on US maritime trade, connect with new buyers and suppliers, and filter the US importers-exporters database to build your own list of buyers and suppliers.',
+    text: '<p>Access detailed US trade records with up-to-date USA import-export bill of lading data. Get live insights on US maritime trade, connect with new buyers and suppliers, and filter the US importers-exporters database to build your own list of buyers and suppliers.</p>',
     panel: 'Bill of Lading Data',
     icon: (
       <>
@@ -22,7 +32,7 @@ const STEPS = [
   },
   {
     title: 'Quick Updates on US Import-Export Trade Activities',
-    text: 'Stay informed of the latest US trade activity as it happens. Get quick updates on US trade statistics for a better, faster experience.',
+    text: '<p>Stay informed of the latest US trade activity as it happens. Get quick updates on US trade statistics for a better, faster experience.</p>',
     panel: 'Live Trade Feed',
     icon: (
       <>
@@ -33,7 +43,7 @@ const STEPS = [
   },
   {
     title: 'Customized USA Trade Data with Advanced Filters',
-    text: 'Use filtered live search on US export and import data by company, HS code, country, port and product. These advanced filters fit your specific requirements for US trade activities.',
+    text: '<p>Use filtered live search on US export and import data by company, HS code, country, port and product. These advanced filters fit your specific requirements for US trade activities.</p>',
     panel: 'Advanced Filters',
     icon: (
       <>
@@ -43,7 +53,7 @@ const STEPS = [
   },
   {
     title: 'Affordable Pricing',
-    text: 'Avail our US trade data services at affordable prices. We provide quality data at a reasonable price.',
+    text: '<p>Avail our US trade data services at affordable prices. We provide quality data at a reasonable price.</p>',
     panel: 'Pricing',
     icon: (
       <>
@@ -104,8 +114,25 @@ function Node({ index, active, icon }) {
   );
 }
 
-export default function TimelineSection() {
+// the CMS value when the CMS has published this section, otherwise the built-in one
+const pick = (content, key) =>
+  content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
+
+// `content` is the published Key Features section from the CMS, or null
+export default function TimelineSection({ content = null }) {
   const [active, setActive] = useState(0);
+
+  const badge = pick(content, 'badge');
+  const heading = pick(content, 'heading');
+  const highlight = pick(content, 'highlight');
+  const image = content?.image || DEFAULTS.image; // a full address from the CMS, or '' to keep the built-in picture
+  const imageAlt = pick(content, 'imageAlt') || DEFAULTS.imageAlt;
+
+  // the four steps keep their icons; the CMS gives each one a title and text (HTML from the text editor)
+  const steps = STEPS.map((s, i) => {
+    const c = Array.isArray(content?.steps) ? content.steps[i] : null;
+    return { ...s, title: c?.title ?? s.title, text: c?.text ?? s.text };
+  });
   const listRef = useRef(null);
 
   // scroll-linked progress line
@@ -136,9 +163,11 @@ export default function TimelineSection() {
             transition={{ duration: 0.6, ease: 'easeOut' }}
             className="max-w-2xl"
           >
-            <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-sky-200 dark:backdrop-blur">
-              Key Features
-            </span>
+            {badge ? (
+              <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-sky-200 dark:backdrop-blur">
+                {badge}
+              </span>
+            ) : null}
             {/* <h2 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 sm:text-5xl">
               USImportData Live Search: Key Features of the{" "}
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent">
@@ -146,8 +175,9 @@ export default function TimelineSection() {
               </span>
             </h2> */}
             <AnimatedText
-              text="USImportData Live Search: Key Features of the"
-              highlight="Live US Import-Export Database"
+              key={`${heading}|${highlight}`}
+              text={heading}
+              highlight={highlight}
               className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 dark:text-white sm:text-5xl"
               delay={0.2}
               stagger={0.08}
@@ -167,7 +197,7 @@ export default function TimelineSection() {
               />
 
               <ol className="relative">
-                {STEPS.map((s, i) => (
+                {steps.map((s, i) => (
                   <motion.li
                     key={s.title}
                     onViewportEnter={() => setActive(i)}
@@ -201,9 +231,10 @@ export default function TimelineSection() {
                       >
                         {s.title}
                       </h3>
-                      <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-neutral-600 dark:text-slate-400">
-                        {s.text}
-                      </p>
+                      <RichText
+                        html={s.text}
+                        className="mt-3 max-w-lg text-[15px] leading-relaxed text-neutral-600 dark:text-slate-400"
+                      />
                     </motion.div>
                   </motion.li>
                 ))}
@@ -213,11 +244,12 @@ export default function TimelineSection() {
             {/* ---------- sticky visual (desktop) ---------- */}
             <div className="hidden lg:block">
               <Image
-                src="/assets/images/globalshipping.webp"
-                alt="Global Shipping"
+                src={image}
+                alt={imageAlt}
                 width={500}
                 height={600}
                 priority
+                unoptimized={image !== DEFAULTS.image} // a CMS picture is served as uploaded, from the CMS address
                 className="rounded-xl dark:shadow-[0_20px_60px_rgba(0,0,0,0.5)] dark:ring-1 dark:ring-white/10 dark:brightness-90"
               />
             </div>

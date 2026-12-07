@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 
+// Shown until the CMS has its own numbers (CMS -> Pages -> Home -> Hero -> Numbers strip).
 const STATS = [
   { end: 8, suffix: '+', label: 'Years Of Experience' },
   { end: 10, suffix: 'k+', label: 'Clients' },
@@ -41,7 +42,7 @@ function CountUp({ end, suffix, start }) {
   );
 }
 
-export default function Stats() {
+export default function Stats({ items = STATS }) {
   const ref = useRef(null);
   const [inView, setInView] = useState(false);
 
@@ -68,7 +69,7 @@ export default function Stats() {
         <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-[60%] -translate-x-1/2 rounded-full bg-[#5DBAF6]/20 blur-3xl" />
 
         <div className="relative grid grid-cols-2 divide-white/10 lg:grid-cols-4 lg:divide-x">
-          {STATS.map((s, i) => (
+          {items.map((s, i) => (
             <div
               key={s.label}
               className={`px-6 py-10 text-center lg:py-14 ${

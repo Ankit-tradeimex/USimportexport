@@ -6,6 +6,7 @@ import { Sparkles, Database } from 'lucide-react';
 import AiSearchBar from '../common/AiSearchBar';
 import SearchSection from '../common/SearchSection';
 
+// the button texts below are shown until the CMS has its own (CMS -> Pages -> Home -> Search)
 const SEARCH_MODES = [
   {
     id: 'ai',
@@ -19,14 +20,18 @@ const SEARCH_MODES = [
   },
 ];
 
-export default function SearchToggle() {
+// `content` is the published Search section from the CMS, or null
+export default function SearchToggle({ content = null }) {
   const [activeMode, setActiveMode] = useState('live');
+
+  const labels = { ai: content?.aiLabel, live: content?.liveLabel };
+  const modes = SEARCH_MODES.map((mode) => ({ ...mode, label: labels[mode.id] || mode.label })); // an empty button text keeps the built-in one
 
   return (
     <section className="relative overflow-hidden bg-[#f6f9fe] px-5 py-12 transition-colors duration-300 dark:bg-[#0b1120] sm:px-6 lg:py-16">
       {/* Search mode toggle */}
       <div className="relative z-10 mx-auto mb-8 flex w-fit items-center rounded-full border border-neutral-200 bg-white p-1.5 shadow-[0_8px_30px_rgba(15,40,100,0.08)] dark:border-white/10 dark:bg-slate-900 dark:shadow-[0_8px_30px_rgba(0,0,0,0.3)]">
-        {SEARCH_MODES.map((mode) => {
+        {modes.map((mode) => {
           const Icon = mode.icon;
           const isActive = activeMode === mode.id;
 
