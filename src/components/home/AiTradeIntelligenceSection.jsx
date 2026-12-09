@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import AnimatedText from '../utils/AnimatedText';
+import RichText from '../common/RichText';
 
 /* ------------------------------------------------------------------ */
 /* Content (edit freely)                                               */
@@ -102,6 +103,51 @@ const STATS = [
   { label: 'HS Codes', to: 320, decimals: 0, suffix: '+', Icon: Globe2 },
 ];
 const BARS = [28, 44, 36, 60, 50, 76, 68, 94]; // placeholder chart values (%)
+
+/* Built-in text: shown until the CMS has its own (CMS -> Pages -> Home -> AI Intelligence).
+   The icons, places and colours of the cards stay in the code, so the cards keep this order. */
+const DEFAULTS = {
+  badge: 'AI-Powered Trade Intelligence',
+  heading: 'One AI Platform for',
+  highlight: 'Complete US Trade Intelligence',
+  paragraph:
+    '<p>Search, analyze and understand US trade in one place, from shipment data to buyers, suppliers and market trends.</p>',
+  panelTitle: 'US Trade Analytics Overview',
+  liveLabel: 'Live Data',
+  pillLeft: 'One Platform',
+  pillRight: 'Complete Trade Intelligence',
+};
+
+const pick = (content, key) =>
+  content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
+
+// CMS cards + numbers laid over the built-in ones (same position = same card)
+function withCmsNodes(content) {
+  const list = Array.isArray(content?.nodes) ? content.nodes : [];
+  return NODES.map((n, i) => ({
+    ...n,
+    title: list[i]?.title || n.title,
+    text: list[i]?.text ?? n.text,
+  }));
+}
+
+function withCmsStats(content) {
+  const list = Array.isArray(content?.stats) ? content.stats : [];
+  return STATS.map((s, i) => {
+    const c = list[i];
+    if (!c) return s;
+    const raw =
+      c.value === undefined || c.value === null || c.value === '' ? null : String(c.value);
+    const num = raw === null ? NaN : Number(raw);
+    return {
+      ...s,
+      label: c.label || s.label,
+      to: Number.isFinite(num) ? num : s.to,
+      decimals: Number.isFinite(num) ? (raw.split('.')[1] || '').length : s.decimals,
+      suffix: c.suffix ?? s.suffix,
+    };
+  });
+}
 
 // full class strings so Tailwind can see them
 const TONE = {
@@ -351,7 +397,7 @@ function NodeCard({ node, index, onHover }) {
 /* ------------------------------------------------------------------ */
 /* Analytics overview panel                                            */
 /* ------------------------------------------------------------------ */
-function Overview() {
+function Overview({ stats, panelTitle, liveLabel }) {
   return (
     <motion.div
       initial={{ opacity: 0, y: 30 }}
@@ -362,19 +408,19 @@ function Overview() {
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h3 className="text-lg font-semibold tracking-tight text-neutral-950 dark:text-white sm:text-xl">
-          US Trade Analytics Overview
+          {panelTitle}
         </h3>
         <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1 text-xs font-medium text-neutral-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-200">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
             <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
           </span>
-          Live Data
+          {liveLabel}
         </span>
       </div>
 
       <div className="mt-6 grid gap-6 md:grid-cols-[repeat(3,1fr)_1.7fr] md:gap-0">
-        {STATS.map((s) => (
+        {stats.map((s) => (
           <div
             key={s.label}
             className="flex flex-col items-center text-center md:border-r md:border-neutral-200 md:px-4 dark:md:border-white/10"
@@ -413,9 +459,21 @@ function Overview() {
 /* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
-export default function AiTradeIntelligenceSection() {
+// `content` is the published AI Intelligence section from the CMS, or null
+export default function AiTradeIntelligenceSection({ content = null }) {
   const reduce = useReducedMotion();
   const [hoverId, setHoverId] = useState(null);
+
+  const badge = pick(content, 'badge');
+  const heading = pick(content, 'heading');
+  const highlight = pick(content, 'highlight');
+  const paragraph = pick(content, 'paragraph');
+  const panelTitle = pick(content, 'panelTitle');
+  const liveLabel = pick(content, 'liveLabel');
+  const pillLeft = pick(content, 'pillLeft');
+  const pillRight = pick(content, 'pillRight');
+  const nodes = withCmsNodes(content);
+  const stats = withCmsStats(content);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -447,20 +505,21 @@ export default function AiTradeIntelligenceSection() {
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#B31942] opacity-75 dark:bg-sky-400" />
                 <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-[#B31942] dark:bg-sky-400" />
               </span>
-              AI-Powered Trade Intelligence
+              {badge}
             </span>
             <AnimatedText
-              text="One AI Platform for"
-              highlight="Complete US Trade Intelligence"
+              key={`${heading}|${highlight}`}
+              text={heading}
+              highlight={highlight}
               className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 dark:text-white sm:text-5xl"
               delay={0.2}
               stagger={0.08}
               duration={0.7}
             />
-            <p className="mt-4 max-w-xl text-base leading-relaxed text-neutral-600 dark:text-slate-400">
-              Search, analyze and understand US trade in one place, from shipment data to buyers,
-              suppliers and market trends.
-            </p>
+            <RichText
+              html={paragraph}
+              className="mt-4 max-w-xl text-base leading-relaxed text-neutral-600 dark:text-slate-400"
+            />
           </motion.div>
 
           {/* ---------- desktop: cards orbiting the globe ---------- */}
@@ -478,7 +537,7 @@ export default function AiTradeIntelligenceSection() {
               className="pointer-events-none absolute inset-0 z-0 h-full w-full"
               aria-hidden="true"
             >
-              {NODES.map((n) => {
+              {nodes.map((n) => {
                 const tone = TONE[n.tone];
                 const active = hoverId === n.id;
                 return (
@@ -527,7 +586,7 @@ export default function AiTradeIntelligenceSection() {
             </motion.div>
 
             {/* cards */}
-            {NODES.map((n, i) => (
+            {nodes.map((n, i) => (
               <div
                 key={n.id}
                 style={{ left: `${n.x}%`, top: `${n.y}%` }}
@@ -557,7 +616,7 @@ export default function AiTradeIntelligenceSection() {
               viewport={{ once: true, amount: 0.1 }}
               className="mt-10 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-5"
             >
-              {NODES.map((n, i) => (
+              {nodes.map((n, i) => (
                 <NodeCard key={n.id} node={n} index={i} />
               ))}
             </motion.div>
@@ -565,7 +624,7 @@ export default function AiTradeIntelligenceSection() {
 
           {/* ---------- analytics panel ---------- */}
           <div className="mt-16 lg:mt-4">
-            <Overview />
+            <Overview stats={stats} panelTitle={panelTitle} liveLabel={liveLabel} />
           </div>
 
           {/* ---------- bottom pill ---------- */}
@@ -582,7 +641,7 @@ export default function AiTradeIntelligenceSection() {
               className="rounded-full bg-linear-to-r from-[#B31942] via-[#4da3ff] via-60% to-[#B31942] bg-[length:200%_100%] p-px shadow-[0_10px_40px_rgba(77,163,255,0.25)]"
             >
               <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-full bg-white px-6 py-3 text-xs font-bold uppercase tracking-[0.08em] dark:bg-slate-950 sm:px-8 sm:text-sm">
-                <span className="text-[#0A3161] dark:text-[#4da3ff]">One Platform</span>
+                <span className="text-[#0A3161] dark:text-[#4da3ff]">{pillLeft}</span>
                 <motion.span
                   animate={reduce ? undefined : { x: [0, 6, 0] }}
                   transition={{ duration: 1.6, repeat: Infinity, ease: 'easeInOut' }}
@@ -590,9 +649,7 @@ export default function AiTradeIntelligenceSection() {
                 >
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </motion.span>
-                <span className="text-neutral-950 dark:text-white">
-                  Complete Trade Intelligence
-                </span>
+                <span className="text-neutral-950 dark:text-white">{pillRight}</span>
               </div>
             </motion.div>
           </motion.div>

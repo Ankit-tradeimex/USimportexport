@@ -1,35 +1,85 @@
 'use client';
 
 import { MotionConfig, motion } from 'framer-motion';
-import { Activity, Boxes, CalendarCheck, TrendingUp } from 'lucide-react';
+import {
+  Activity,
+  Anchor,
+  ArrowUpRight,
+  BarChart3,
+  Boxes,
+  CalendarCheck,
+  CheckCircle2,
+  Container,
+  FileText,
+  Globe2,
+  Plane,
+  Search,
+  Ship,
+  Target,
+  TrendingUp,
+} from 'lucide-react';
 import AnimatedText from '../utils/AnimatedText';
+import RichText from '../common/RichText';
 
-const CARDS = [
-  {
-    title: 'Up-to-date information',
-    text: 'Access the latest data on US imports and exports to stay ahead of the competition.',
-    tag: 'Fresh data',
-    Icon: CalendarCheck,
-  },
-  {
-    title: 'Market analysis',
-    text: 'Gain insights into US market trends and consumer behavior to make informed business decisions.',
-    tag: 'Insights',
-    Icon: Activity,
-  },
-  {
-    title: 'Access Latest US Trade Trends',
-    text: 'Get access to the latest import-export trade trends in the US market and adjust your strategies accordingly.',
-    tag: 'Trends',
-    Icon: TrendingUp,
-  },
-  {
-    title: 'Improve supply chain management',
-    text: 'Optimize your supply chain by identifying key US suppliers and trade partners.',
-    tag: 'Suppliers',
-    Icon: Boxes,
-  },
-];
+/* ------------------------------------------------------------------ */
+/* Built-in content: shown until the CMS has its own                   */
+/* (CMS -> Pages -> Home -> Bill of Lading)                            */
+/* ------------------------------------------------------------------ */
+const DEFAULTS = {
+  badge: 'Bill of Lading Data',
+  heading: 'Explore great possibilities in US trade with',
+  highlight: 'US Bill of Lading Data',
+  paragraph:
+    '<p>Discover how our platform helps businesses acquire US shipment data, with exclusive US import-export data reports under our B/L data.</p>',
+  cards: [
+    {
+      icon: 'CalendarCheck',
+      tag: 'Fresh data',
+      title: 'Up-to-date information',
+      text: '<p>Access the latest data on US imports and exports to stay ahead of the competition.</p>',
+    },
+    {
+      icon: 'Activity',
+      tag: 'Insights',
+      title: 'Market analysis',
+      text: '<p>Gain insights into US market trends and consumer behavior to make informed business decisions.</p>',
+    },
+    {
+      icon: 'TrendingUp',
+      tag: 'Trends',
+      title: 'Access Latest US Trade Trends',
+      text: '<p>Get access to the latest import-export trade trends in the US market and adjust your strategies accordingly.</p>',
+    },
+    {
+      icon: 'Boxes',
+      tag: 'Suppliers',
+      title: 'Improve supply chain management',
+      text: '<p>Optimize your supply chain by identifying key US suppliers and trade partners.</p>',
+    },
+  ],
+};
+
+// icon name chosen in the CMS -> the icon shown
+const ICONS = {
+  Activity,
+  Anchor,
+  ArrowUpRight,
+  BarChart3,
+  Boxes,
+  CalendarCheck,
+  CheckCircle2,
+  Container,
+  FileText,
+  Globe2,
+  Plane,
+  Search,
+  Ship,
+  Target,
+  TrendingUp,
+};
+
+const pick = (content, key) =>
+  content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
 
 const container = {
   hidden: {},
@@ -41,8 +91,8 @@ const item = {
   show: { opacity: 1, y: 0, transition: { duration: 0.6, ease: 'easeOut' } },
 };
 
-function Card({ card, index }) {
-  const { Icon } = card;
+function Card({ card }) {
+  const Icon = ICONS[card.icon] || TrendingUp;
 
   const onMove = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -76,16 +126,19 @@ function Card({ card, index }) {
         <Icon className="h-7 w-7" strokeWidth={1.8} aria-hidden="true" />
       </motion.span>
 
-      <span className="relative mt-6 inline-flex w-fit rounded-full border border-[#B31942]/30 bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#B31942] dark:border-white/15 dark:bg-white/5 dark:text-[#ff7a90]">
-        {card.tag}
-      </span>
+      {card.tag ? (
+        <span className="relative mt-6 inline-flex w-fit rounded-full border border-[#B31942]/30 bg-white px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-[#B31942] dark:border-white/15 dark:bg-white/5 dark:text-[#ff7a90]">
+          {card.tag}
+        </span>
+      ) : null}
 
       <h3 className="relative mt-4 text-xl font-semibold leading-snug tracking-tight text-neutral-950 dark:text-white">
         {card.title}
       </h3>
-      <p className="relative mt-3 flex-1 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
-        {card.text}
-      </p>
+      <RichText
+        html={card.text}
+        className="relative mt-3 flex-1 text-sm leading-relaxed text-neutral-600 dark:text-slate-400"
+      />
 
       {/* animated underline that grows on hover */}
       <div className="relative mt-6 h-0.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-white/10">
@@ -98,14 +151,18 @@ function Card({ card, index }) {
 /* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
-export default function BolSection() {
+// `content` is the published Bill of Lading section from the CMS, or null
+export default function BolSection({ content = null }) {
+  const badge = pick(content, 'badge');
+  const heading = pick(content, 'heading');
+  const highlight = pick(content, 'highlight');
+  const paragraph = pick(content, 'paragraph');
+  const cards =
+    Array.isArray(content?.cards) && content.cards.length > 0 ? content.cards : DEFAULTS.cards;
+
   return (
     <MotionConfig reducedMotion="user">
       <section className="relative overflow-hidden bg-white px-6 py-20 dark:bg-slate-950 lg:px-10 lg:py-28">
-        {/* background decoration */}
-        {/* <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(rgba(26,26,58,0.05)_1px,transparent_1px),linear-gradient(90deg,rgba(26,26,58,0.05)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_30%,black,transparent)]" />
-        <div className="pointer-events-none absolute left-1/2 top-0 h-72 w-[70%] -translate-x-1/2 rounded-full bg-[#5DBAF6]/20 blur-3xl" /> */}
-
         {/* dark mode only: faint grid + colored glows behind the glass cards */}
         <div className="pointer-events-none absolute inset-0 hidden dark:block">
           <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_60%_at_50%_40%,black,transparent)]" />
@@ -124,27 +181,24 @@ export default function BolSection() {
             transition={{ duration: 0.6, ease: 'easeOut' }}
             className="mx-auto max-w-3xl text-center"
           >
-            <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-sky-200 dark:backdrop-blur">
-              Bill of Lading Data
-            </span>
-            {/* <h2 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 sm:text-5xl">
-              Explore great possibilities in US trade with{" "}
-              <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent">
-                US Bill of Lading Data
+            {badge ? (
+              <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-sky-200 dark:backdrop-blur">
+                {badge}
               </span>
-            </h2> */}
+            ) : null}
             <AnimatedText
-              text="Explore great possibilities in US trade with"
-              highlight="US Bill of Lading Data"
+              key={`${heading}|${highlight}`}
+              text={heading}
+              highlight={highlight}
               className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 dark:text-white sm:text-5xl"
               delay={0.2}
               stagger={0.08}
               duration={0.7}
             />
-            <p className="mt-5 text-base leading-relaxed text-neutral-600 dark:text-slate-400">
-              Discover how our platform helps businesses acquire US shipment data, with exclusive US
-              import-export data reports under our B/L data.
-            </p>
+            <RichText
+              html={paragraph}
+              className="mt-5 text-base leading-relaxed text-neutral-600 dark:text-slate-400"
+            />
           </motion.div>
 
           {/* cards */}
@@ -155,8 +209,8 @@ export default function BolSection() {
             viewport={{ once: true, amount: 0.2 }}
             className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-4"
           >
-            {CARDS.map((c, i) => (
-              <Card key={c.title} card={c} index={i} />
+            {cards.map((c, i) => (
+              <Card key={`${c.title}-${i}`} card={c} />
             ))}
           </motion.div>
         </div>
