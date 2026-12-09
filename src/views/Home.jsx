@@ -55,6 +55,8 @@ const FROM_CMS = {
   why_choose_us: { rich: ['paragraph1', 'paragraph2', 'cards.*.text'] },
   key_features: { images: ['image'], rich: ['steps.*.text'] },
   countries: { rich: ['paragraph'] },
+  as_featured: { rich: ['paragraph'] },
+  happy_clients: { rich: ['paragraph'] },
   ai_intelligence: { rich: ['paragraph'] },
   bill_of_lading: { rich: ['paragraph', 'cards.*.text'] },
   trade_statistics: { images: ['image'], rich: ['paragraph', 'benefits.*.description'] },

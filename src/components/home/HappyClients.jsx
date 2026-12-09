@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Quote, Smile } from 'lucide-react';
 import { CLIENTS_HOME, CLIENTS_PATH } from '@/data/happyClientsData';
+import RichText from '../common/RichText';
 
 /*
   Home section "Happy Clients": a wall of client logos. A spotlight moves from logo to logo
@@ -18,6 +19,20 @@ const pop = {
   hidden: { opacity: 0, scale: 0.85 },
   show: { opacity: 1, scale: 1, transition: { duration: 0.4, ease: 'easeOut' } },
 };
+
+// Built-in words: shown until the CMS has its own (CMS -> Pages -> Home -> Happy Clients).
+// The logos and quotes themselves still come from the clients list below.
+const DEFAULTS = {
+  badge: 'Happy & Satisfied',
+  heading: 'Our',
+  highlight: 'Happy Clients',
+  paragraph:
+    '<p>Importers, exporters and trade teams rely on USImportdata for accurate, shipment-level trade data. Here are some of the companies that trust us.</p>',
+  buttonLabel: 'View All Clients',
+};
+
+const pick = (content, key) =>
+  content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
 
 function Tile({ client, on, onEnter }) {
   return (
@@ -62,8 +77,14 @@ function Tile({ client, on, onEnter }) {
   );
 }
 
-export default function HappyClients({ items = CLIENTS_HOME, limit = 12 }) {
+// `content` is the published Happy Clients text from the CMS, or null
+export default function HappyClients({ items = CLIENTS_HOME, limit = 12, content = null }) {
   const reduce = useReducedMotion();
+  const badge = pick(content, 'badge');
+  const heading = pick(content, 'heading');
+  const highlight = pick(content, 'highlight');
+  const paragraph = pick(content, 'paragraph');
+  const buttonLabel = pick(content, 'buttonLabel');
   const list = items.slice(0, limit);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -104,29 +125,32 @@ export default function HappyClients({ items = CLIENTS_HOME, limit = 12 }) {
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-slate-600 shadow-sm dark:border-white/10 dark:bg-white/5 dark:text-white/70">
               <Smile className="h-4 w-4 text-[#B31942] dark:text-[#ff8da0]" aria-hidden="true" />
-              Happy &amp; Satisfied
+              {badge}
             </span>
 
             <h2
               id="happy-clients-title"
               className="mt-5 text-3xl font-semibold leading-tight tracking-tight text-slate-900 sm:text-4xl lg:text-5xl dark:text-white"
             >
-              Our{' '}
-              <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                Happy Clients
-              </span>
+              {heading}
+              {highlight ? ' ' : null}
+              {highlight ? (
+                <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
+                  {highlight}
+                </span>
+              ) : null}
             </h2>
 
-            <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70">
-              Importers, exporters and trade teams rely on USImportdata for accurate, shipment-level
-              trade data. Here are some of the companies that trust us.
-            </p>
+            <RichText
+              html={paragraph}
+              className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70"
+            />
 
             <Link
               href={CLIENTS_PATH}
               className="group mt-8 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-[#B31942] to-[#0A3161] px-8 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.04]"
             >
-              View All Clients
+              {buttonLabel}
               <ArrowRight
                 className="h-4 w-4 transition group-hover:translate-x-1"
                 aria-hidden="true"

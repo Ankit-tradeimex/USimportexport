@@ -10,6 +10,7 @@ import {
 } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { FEATURED, FEATURED_LIST_PATH, featuredPath } from '@/data/featuredData';
+import RichText from '../common/RichText';
 
 /*
   Home section "As Featured": two rows of logo tiles that glide in opposite directions.
@@ -17,7 +18,20 @@ import { FEATURED, FEATURED_LIST_PATH, featuredPath } from '@/data/featuredData'
   Use:  <AsFeatured />   (or  <AsFeatured items={...} />  to pass your own list)
 */
 
-function Tile({ item, hidden }) {
+// Built-in words: shown until the CMS has its own (CMS -> Pages -> Home -> As Featured).
+// The logos themselves still come from the featured list below.
+const DEFAULTS = {
+  heading: 'As Featured',
+  paragraph:
+    '<p>USImportData.com has been referenced by leading global media platforms, financial publications, and policy analysts for accurate, shipment-level trade data, market intelligence, verified databases, and actionable import-export insights.</p>',
+  buttonLabel: 'Discover More',
+  tileLabel: 'Read coverage',
+};
+
+const pick = (content, key) =>
+  content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
+
+function Tile({ item, hidden, label }) {
   return (
     <Link
       href={featuredPath(item.slug)}
@@ -46,14 +60,14 @@ function Tile({ item, hidden }) {
         aria-hidden="true"
         className="absolute inset-x-0 bottom-0 translate-y-full bg-linear-to-r from-[#B31942] to-[#0A3161] py-1.5 text-center text-[11px] font-semibold uppercase tracking-wider text-white transition duration-300 group-hover:translate-y-0"
       >
-        Read coverage
+        {label}
       </span>
     </Link>
   );
 }
 
 /* one endless row. dir -1 moves left, +1 moves right. Two copies of the list make the loop seamless. */
-function Row({ items, dir = -1, speed = 38 }) {
+function Row({ items, dir = -1, speed = 38, label }) {
   const reduce = useReducedMotion();
   const x = useMotionValue(0);
   const track = useRef(null);
@@ -94,7 +108,7 @@ function Row({ items, dir = -1, speed = 38 }) {
               aria-hidden={copy === 1 ? true : undefined}
               className="mr-5 shrink-0"
             >
-              <Tile item={item} hidden={copy === 1} />
+              <Tile item={item} hidden={copy === 1} label={label} />
             </li>
           )),
         )}
@@ -103,8 +117,14 @@ function Row({ items, dir = -1, speed = 38 }) {
   );
 }
 
-export default function AsFeatured({ items = FEATURED }) {
+// `content` is the published As Featured text from the CMS, or null
+export default function AsFeatured({ items = FEATURED, content = null }) {
   if (!items.length) return null;
+
+  const heading = pick(content, 'heading');
+  const paragraph = pick(content, 'paragraph');
+  const buttonLabel = pick(content, 'buttonLabel');
+  const tileLabel = pick(content, 'tileLabel');
 
   // second row starts from the middle, so the two rows never line up
   const shift = Math.floor(items.length / 2);
@@ -137,20 +157,19 @@ export default function AsFeatured({ items = FEATURED }) {
               className="text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl"
             >
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                As Featured
+                {heading}
               </span>
             </h2>
             <div className="mx-auto mt-4 h-1 w-20 rounded-full bg-linear-to-r from-[#B31942] to-[#0A3161]" />
-            <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70">
-              USImportData.com has been referenced by leading global media platforms, financial
-              publications, and policy analysts for accurate, shipment-level trade data, market
-              intelligence, verified databases, and actionable import-export insights.
-            </p>
+            <RichText
+              html={paragraph}
+              className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70"
+            />
           </motion.div>
 
           <div className="mt-10 space-y-2">
-            <Row items={items} dir={-1} />
-            <Row items={second} dir={1} speed={30} />
+            <Row items={items} dir={-1} label={tileLabel} />
+            <Row items={second} dir={1} speed={30} label={tileLabel} />
           </div>
 
           <motion.div
@@ -164,7 +183,7 @@ export default function AsFeatured({ items = FEATURED }) {
               href={FEATURED_LIST_PATH}
               className="group inline-flex items-center gap-2 rounded-full bg-linear-to-r from-[#B31942] to-[#0A3161] px-8 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.04]"
             >
-              Discover More
+              {buttonLabel}
               <ArrowRight
                 className="h-4 w-4 transition group-hover:translate-x-1"
                 aria-hidden="true"
