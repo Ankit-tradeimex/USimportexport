@@ -1,15 +1,15 @@
 'use client';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Quote, Smile } from 'lucide-react';
+import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
+import { ArrowRight, Smile } from 'lucide-react';
 import { CLIENTS_HOME, CLIENTS_PATH } from '@/data/happyClientsData';
 import RichText from '../common/RichText';
 
 /*
   Home section "Happy Clients": a wall of client logos. A spotlight moves from logo to logo
   (the highlighted logo turns to full colour). Hover a logo to stop and pick it.
-  If the highlighted client has a quote, it shows in a card under the wall.
+  Only logos are shown here. Customer quotes belong to the Testimonials section.
   Use:  <HappyClients />   (or  <HappyClients items={...} />  to pass your own list)
   The wording of the heading and the text is SAMPLE and needs your review.
 */
@@ -21,7 +21,7 @@ const pop = {
 };
 
 // Built-in words: shown until the CMS has its own (CMS -> Pages -> Home -> Happy Clients).
-// The logos and quotes themselves still come from the clients list below.
+// The logos themselves come from CMS -> Happy Clients.
 const DEFAULTS = {
   badge: 'Happy & Satisfied',
   heading: 'Our',
@@ -77,7 +77,7 @@ function Tile({ client, on, onEnter }) {
   );
 }
 
-// `content` is the published Happy Clients text from the CMS, or null
+// `content` is the published Happy Clients text from the CMS (and `content.clients`, the client list), or null
 export default function HappyClients({ items = CLIENTS_HOME, limit = 12, content = null }) {
   const reduce = useReducedMotion();
   const badge = pick(content, 'badge');
@@ -85,7 +85,9 @@ export default function HappyClients({ items = CLIENTS_HOME, limit = 12, content
   const highlight = pick(content, 'highlight');
   const paragraph = pick(content, 'paragraph');
   const buttonLabel = pick(content, 'buttonLabel');
-  const list = items.slice(0, limit);
+  // the clients from the CMS; when it has none yet, the built-in list is shown
+  const source = content?.clients?.length ? content.clients : items;
+  const list = source.slice(0, limit);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -97,9 +99,6 @@ export default function HappyClients({ items = CLIENTS_HOME, limit = 12, content
   }, [reduce, paused, list.length]);
 
   if (!list.length) return null;
-
-  const current = list[active] || list[0];
-  const hasQuotes = list.some((c) => c.quote);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -178,41 +177,6 @@ export default function HappyClients({ items = CLIENTS_HOME, limit = 12, content
                 />
               ))}
             </motion.ul>
-
-            {/* quote of the highlighted client (only when the data has quotes) */}
-            {hasQuotes && (
-              <div className="mt-6 min-h-[8.5rem] rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-transparent dark:bg-linear-to-br dark:from-white/[0.12] dark:to-white/[0.03] dark:shadow-none dark:backdrop-blur-xl">
-                <AnimatePresence mode="wait">
-                  {current.quote && (
-                    <motion.figure
-                      key={active}
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -10 }}
-                      transition={{ duration: 0.3 }}
-                      className="flex gap-4"
-                    >
-                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-linear-to-br from-[#B31942] to-[#0A3161] text-white">
-                        <Quote className="h-5 w-5" aria-hidden="true" />
-                      </span>
-                      <div>
-                        <blockquote className="text-sm leading-relaxed text-slate-700 sm:text-base dark:text-white/80">
-                          {current.quote}
-                        </blockquote>
-                        <figcaption className="mt-2 text-sm font-semibold text-slate-900 dark:text-white">
-                          {current.personName}
-                          {current.personName && current.personRole ? ', ' : ''}
-                          <span className="font-normal text-slate-500 dark:text-white/55">
-                            {current.personRole}
-                          </span>
-                          {!current.personName && !current.personRole ? current.name : ''}
-                        </figcaption>
-                      </div>
-                    </motion.figure>
-                  )}
-                </AnimatePresence>
-              </div>
-            )}
           </div>
         </div>
       </section>

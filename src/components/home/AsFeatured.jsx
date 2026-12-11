@@ -19,7 +19,7 @@ import RichText from '../common/RichText';
 */
 
 // Built-in words: shown until the CMS has its own (CMS -> Pages -> Home -> As Featured).
-// The logos themselves still come from the featured list below.
+// The logos themselves come from CMS -> As Featured.
 const DEFAULTS = {
   heading: 'As Featured',
   paragraph:
@@ -118,7 +118,9 @@ function Row({ items, dir = -1, speed = 38, label }) {
 }
 
 // `content` is the published As Featured text from the CMS, or null
-export default function AsFeatured({ items = FEATURED, content = null }) {
+export default function AsFeatured({ items: builtIn = FEATURED, content = null }) {
+  // the publications of the CMS; when it has none yet, the built-in list is shown
+  const items = content?.items?.length ? content.items : builtIn;
   if (!items.length) return null;
 
   const heading = pick(content, 'heading');
@@ -169,7 +171,6 @@ export default function AsFeatured({ items = FEATURED, content = null }) {
 
           <div className="mt-10 space-y-2">
             <Row items={items} dir={-1} label={tileLabel} />
-            <Row items={second} dir={1} speed={30} label={tileLabel} />
           </div>
 
           <motion.div

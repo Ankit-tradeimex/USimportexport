@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { Globe2, Loader2, Search, Sparkles } from 'lucide-react';
 
+// Built-in lists: shown until the CMS has its own (CMS -> Pages -> Home -> Search).
 // Rotating placeholder: shows that any language works.
 const EXAMPLES = [
   'Show me fish export data of Maldives with HS code',
@@ -22,12 +23,40 @@ const SUGGESTIONS = [
   { lang: 'FR', text: 'Exportations de vin vers la France' },
 ];
 
-export default function AiSearchBar() {
+// a list from the CMS, or the built-in one when the CMS has none
+const cleanList = (list, fallback, map) => {
+  if (!Array.isArray(list)) return fallback;
+  const out = list.map(map).filter(Boolean);
+  return out.length > 0 ? out : fallback;
+};
+
+// `examples`: the typing examples, `suggestions`: the buttons. Both come from the CMS, or are null.
+export default function AiSearchBar({ examples = null, suggestions = null }) {
   const reduce = useReducedMotion();
+  const exampleList = useMemo(
+    () => cleanList(examples, EXAMPLES, (e) => (e && String(e.text ?? '').trim()) || null),
+    [examples],
+  );
+  const suggestionList = useMemo(
+    () =>
+      cleanList(suggestions, SUGGESTIONS, (s) => {
+        const text = s && String(s.text ?? '').trim();
+        return text
+          ? {
+              lang: String(s.lang ?? '')
+                .trim()
+                .toUpperCase(),
+              text,
+            }
+          : null;
+      }),
+    [suggestions],
+  );
+  const examplesKey = exampleList.join('\n');
   const inputRef = useRef(null);
 
   const [value, setValue] = useState('');
-  const [typed, setTyped] = useState(EXAMPLES[0]);
+  const [typed, setTyped] = useState(exampleList[0]);
   const [focused, setFocused] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -39,7 +68,7 @@ export default function AiSearchBar() {
     let dir = 1;
     let timer;
     const tick = () => {
-      const full = EXAMPLES[i];
+      const full = exampleList[i];
       pos += dir;
       setTyped(full.slice(0, pos) || ' ');
       let wait = dir === 1 ? 55 : 25;
@@ -48,14 +77,15 @@ export default function AiSearchBar() {
         wait = 1600;
       } else if (dir === -1 && pos <= 0) {
         dir = 1;
-        i = (i + 1) % EXAMPLES.length;
+        i = (i + 1) % exampleList.length;
         wait = 350;
       }
       timer = setTimeout(tick, wait);
     };
     timer = setTimeout(tick, 600);
     return () => clearTimeout(timer);
-  }, [reduce, value, focused]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [reduce, value, focused, examplesKey]);
 
   const submit = (e) => {
     e.preventDefault();
@@ -138,7 +168,7 @@ export default function AiSearchBar() {
           className="mt-5 flex flex-wrap justify-center gap-2"
           aria-label="Search suggestions"
         >
-          {SUGGESTIONS.map((s) => (
+          {suggestionList.map((s) => (
             <motion.li
               key={s.text}
               variants={{ hidden: { opacity: 0, y: 10 }, show: { opacity: 1, y: 0 } }}
@@ -148,9 +178,11 @@ export default function AiSearchBar() {
                 onClick={() => pick(s.text)}
                 className="group cursor-pointer inline-flex items-center gap-2 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-700 transition hover:-translate-y-0.5 hover:border-[#0A3161]/40 hover:shadow-md dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:backdrop-blur dark:hover:border-[#4da3ff]/50 dark:hover:bg-white/10"
               >
-                <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-neutral-500 dark:bg-white/10 dark:text-slate-400">
-                  {s.lang}
-                </span>
+                {s.lang && (
+                  <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[9px] font-bold tracking-wider text-neutral-500 dark:bg-white/10 dark:text-slate-400">
+                    {s.lang}
+                  </span>
+                )}
                 {s.text}
               </button>
             </motion.li>

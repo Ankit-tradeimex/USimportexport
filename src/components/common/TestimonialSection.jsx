@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Quote, Star } from 'lucide-react';
 import 'swiper/css';
 import 'swiper/css/navigation';
 import AnimatedText from '../utils/AnimatedText';
+import RichText from './RichText';
 
 /* ------------------------------------------------------------------ */
 /* PLACEHOLDER testimonials: replace with real client quotes, names    */
@@ -78,7 +79,28 @@ const ROW_TWO = [
   },
 ];
 
-const initials = (name, i) => String.fromCharCode(65 + (i % 26));
+// Built-in words: shown until the CMS has its own (CMS -> Pages -> Home -> Testimonials).
+// The quote cards come from CMS -> Happy Clients ("Show as a testimonial"); the lists above are shown until there are some.
+const DEFAULTS = {
+  badge: 'Client Testimonials',
+  heading: 'Trusted by 10k+ ',
+  highlight: 'businesses worldwide',
+  paragraph:
+    '<p>See what importers, exporters and trade professionals say about our US trade data.</p>',
+};
+
+const pick = (content, key) =>
+  content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
+
+// "Ankit Kumar" -> "AK", "Ankit" -> "A" (first letters of the first two words)
+const initials = (name) =>
+  String(name ?? '')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((word) => Array.from(word)[0].toUpperCase())
+    .join('') || '?';
 
 function Card({ t, i }) {
   return (
@@ -88,17 +110,25 @@ function Card({ t, i }) {
         strokeWidth={1.5}
         aria-hidden="true"
       />
-      <div className="flex gap-0.5 text-amber-400" aria-label="5 out of 5 stars">
-        {Array.from({ length: 5 }).map((_, k) => (
-          <Star key={k} className="h-4 w-4 fill-current" strokeWidth={0} aria-hidden="true" />
-        ))}
-      </div>
-      <blockquote className="mt-4 flex-1 text-[15px] leading-relaxed text-neutral-700 dark:text-slate-300">
+      {t.rating ? (
+        <div
+          className="flex gap-0.5 text-amber-400"
+          role="img"
+          aria-label={`${t.rating} out of 5 stars`}
+        >
+          {Array.from({ length: t.rating }).map((_, k) => (
+            <Star key={k} className="h-4 w-4 fill-current" strokeWidth={0} aria-hidden="true" />
+          ))}
+        </div>
+      ) : null}
+      <blockquote
+        className={`${t.rating ? 'mt-4' : 'pr-10'} flex-1 text-[15px] leading-relaxed text-neutral-700 dark:text-slate-300`}
+      >
         “{t.text}”
       </blockquote>
       <figcaption className="mt-6 flex items-center gap-3 border-t border-neutral-100 pt-4 dark:border-white/10">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-linear-to-r from-[#B31942] to-[#0A3161] text-sm font-semibold text-white dark:to-[#4da3ff]">
-          {initials(t.name, i)}
+          {initials(t.name)}
         </span>
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold text-neutral-950 dark:text-white">
@@ -134,7 +164,7 @@ function SliderRow({ items, reverse = false, delay = 3500, animate }) {
     <div className="relative">
       <Swiper
         modules={[Autoplay, Navigation]}
-        loop
+        loop={items.length > 3}
         speed={5000}
         spaceBetween={24}
         slidesPerView={1}
@@ -170,7 +200,13 @@ function SliderRow({ items, reverse = false, delay = 3500, animate }) {
   );
 }
 
-export default function TestimonialsSection() {
+// `content` is the published Testimonials text from the CMS, or null
+export default function TestimonialsSection({ content = null }) {
+  const badge = pick(content, 'badge');
+  const heading = pick(content, 'heading');
+  const highlight = pick(content, 'highlight');
+  const paragraph = pick(content, 'paragraph');
+  const cards = content?.items?.length ? content.items : ROW_ONE;
   const [animate, setAnimate] = useState(true);
   // Swiper reads the current time while rendering, which Next.js rejects during
   // prerender. Render the sliders only after mount (client side).
@@ -186,7 +222,7 @@ export default function TestimonialsSection() {
   }, []);
 
   return (
-    <section className="relative overflow-hidden bg-[#f6f9fe] py-20 dark:bg-[#0b1120] lg:py-28">
+    <section className="relative overflow-hidden bg-[#f6f9fe] pt-20 dark:bg-[#0b1120] lg:pt-28">
       {/* dark mode only: faint grid + colored glows behind the glass cards */}
       <div className="pointer-events-none absolute inset-0 hidden dark:block">
         <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.04)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.04)_1px,transparent_1px)] [background-size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_45%,black,transparent)]" />
@@ -199,7 +235,7 @@ export default function TestimonialsSection() {
 
       <div className="relative mx-auto max-w-3xl px-6 text-center">
         <span className="inline-flex items-center rounded-full border border-neutral-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-sky-200 dark:backdrop-blur">
-          Client Testimonials
+          {badge}
         </span>
         {/* <h2 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 sm:text-5xl">
           Trusted by{" "}
@@ -209,23 +245,25 @@ export default function TestimonialsSection() {
           worldwide
         </h2> */}
         <AnimatedText
-          text="Trusted by 10k+ "
-          highlight="businesses worldwide"
+          key={`${heading}|${highlight}`}
+          text={heading}
+          highlight={highlight}
           className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 dark:text-white sm:text-5xl"
           delay={0.2}
           stagger={0.08}
           duration={0.7}
         />
-        <p className="mt-4 text-base text-neutral-600 dark:text-slate-400">
-          See what importers, exporters and trade professionals say about our US trade data.
-        </p>
+        <RichText
+          html={paragraph}
+          className="mt-4 text-base text-neutral-600 dark:text-slate-400"
+        />
       </div>
 
       {/* two sliders: top moves left, bottom moves right */}
       <div className="relative mx-auto mt-14 max-w-7xl space-y-6 px-6 lg:px-10">
         {mounted ? (
           <>
-            <SliderRow items={ROW_ONE} animate={animate} delay={0} />
+            <SliderRow key={cards.length} items={cards} animate={animate} delay={0} />
             {/* <SliderRow items={ROW_TWO} reverse animate={animate} delay={0} /> */}
           </>
         ) : (

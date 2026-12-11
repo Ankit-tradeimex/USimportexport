@@ -5,6 +5,7 @@ import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { HelpCircle, Plus } from 'lucide-react';
 import Image from 'next/image';
 import AnimatedText from '../utils/AnimatedText';
+import RichText from './RichText';
 import { HOME_FAQS } from '../../data/faqData';
 
 /* ---- answer renderer: turns plain text into paragraphs, lists and links ---- */
@@ -136,7 +137,11 @@ function Item({ item, open, onToggle, index }) {
             transition={{ duration: 0.3, ease: 'easeInOut' }}
           >
             <div className="px-5 pb-5 text-sm leading-relaxed text-neutral-600 dark:text-slate-400 sm:px-6 sm:pb-6 sm:text-[15px]">
-              <Answer text={item.a} />
+              {item.html ? (
+                <RichText html={item.a} className="space-y-3" />
+              ) : (
+                <Answer text={item.a} />
+              )}
             </div>
           </motion.div>
         )}
@@ -145,7 +150,11 @@ function Item({ item, open, onToggle, index }) {
   );
 }
 
+// `content` is the published FAQ words from the CMS (Home page only), or null.
+// When it is null, or for any field it does not have, the props below are used as before,
+// so the other pages that use this component are not affected.
 export default function FaqSection({
+  content = null,
   faqs = HOME_FAQS,
   title = 'Frequently Asked',
   highlight = 'Questions',
@@ -155,16 +164,34 @@ export default function FaqSection({
   schema = false,
 }) {
   const [openIndex, setOpenIndex] = useState(0); // first one open by default
-  if (!faqs?.length) return null;
+  // questions from the CMS (clean HTML answers) when there are any, otherwise the built-in list
+  const list = content?.faqs?.length ? content.faqs : faqs;
+  if (!list?.length) return null;
+
+  const badge = content?.badge ?? 'FAQ';
+  const titleText = content?.heading ?? title;
+  const highlightText = content?.heading !== undefined ? (content?.highlight ?? '') : highlight;
+  const paragraph = content?.paragraph || ''; // clean HTML from the CMS
+  const imageSrc = content?.image || image; // a full address from the CMS, or the built-in picture
+  const imageAlt = content?.imageAlt || 'FAQ';
+  const fromCms = Boolean(content?.image);
 
   const jsonLd = schema
     ? JSON.stringify({
         '@context': 'https://schema.org',
         '@type': 'FAQPage',
-        mainEntity: faqs.map((f) => ({
+        mainEntity: list.map((f) => ({
           '@type': 'Question',
           name: f.q,
-          acceptedAnswer: { '@type': 'Answer', text: f.a },
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: f.html
+              ? f.a
+                  .replace(/<[^>]+>/g, ' ')
+                  .replace(/\s+/g, ' ')
+                  .trim()
+              : f.a,
+          },
         })),
       }).replace(/</g, '\\u003c')
     : null;
@@ -191,28 +218,36 @@ export default function FaqSection({
         <div className="relative mx-auto max-w-3xl text-center flex flex-col items-center mb-10">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-600 dark:border-white/10 dark:bg-white/5 dark:text-sky-200 dark:backdrop-blur">
             <HelpCircle className="h-3 w-3 text-[#B31942] dark:text-[#ff7a90]" aria-hidden="true" />
-            FAQ
+            {badge}
           </span>
           <AnimatedText
-            text={title}
-            highlight={highlight}
+            key={`${titleText}|${highlightText}`}
+            text={titleText}
+            highlight={highlightText}
             className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-neutral-950 dark:text-white sm:text-5xl"
             delay={0.2}
             stagger={0.08}
             duration={0.7}
           />
-          <p className="mt-4 max-w-md text-base leading-relaxed text-neutral-600 dark:text-slate-400">
-            {subtitle}
-          </p>
+          {paragraph ? (
+            <RichText
+              html={paragraph}
+              className="mt-4 max-w-md text-base leading-relaxed text-neutral-600 dark:text-slate-400"
+            />
+          ) : (
+            <p className="mt-4 max-w-md text-base leading-relaxed text-neutral-600 dark:text-slate-400">
+              {subtitle}
+            </p>
+          )}
         </div>
 
         <div
           className={`relative mx-auto grid gap-12 ${
-            image ? 'max-w-7xl lg:grid-cols-[0.8fr_1.2fr] lg:gap-20' : 'max-w-7xl'
+            imageSrc ? 'max-w-7xl lg:grid-cols-[0.8fr_1.2fr] lg:gap-20' : 'max-w-7xl'
           }`}
         >
           {/* ---------- left: image (hidden when `image` is null) ---------- */}
-          {image && (
+          {imageSrc && (
             <div className="lg:sticky lg:top-24 lg:self-start">
               <motion.div
                 initial={{ opacity: 0, y: 24 }}
@@ -222,10 +257,11 @@ export default function FaqSection({
                 className=""
               >
                 <Image
-                  src={image}
-                  alt="FAQ"
+                  src={imageSrc}
+                  alt={imageAlt}
                   width={500}
                   height={500}
+                  unoptimized={fromCms} // a CMS picture is served as uploaded
                   className="dark:rounded-2xl"
                 />
               </motion.div>
@@ -234,7 +270,7 @@ export default function FaqSection({
 
           {/* ---------- right: accordion ---------- */}
           <div className="space-y-3">
-            {faqs.map((f, i) => (
+            {list.map((f, i) => (
               <Item
                 key={f.q}
                 item={f}

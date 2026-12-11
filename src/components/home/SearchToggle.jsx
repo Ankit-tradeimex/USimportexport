@@ -20,7 +20,7 @@ const SEARCH_MODES = [
   },
 ];
 
-// `content` is the published Search section from the CMS, or null
+// `content` is the published Search section from the CMS, or null (it also holds the example searches)
 export default function SearchToggle({ content = null }) {
   const [activeMode, setActiveMode] = useState('live');
 
@@ -79,7 +79,7 @@ export default function SearchToggle({ content = null }) {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3 }}
             >
-              <AiSearchBar />
+              <AiSearchBar examples={content?.aiExamples} suggestions={content?.aiSuggestions} />
             </motion.div>
           ) : (
             <motion.div
@@ -89,7 +89,7 @@ export default function SearchToggle({ content = null }) {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3 }}
             >
-              <SearchSection />
+              <SearchSection examples={content?.liveExamples} />
             </motion.div>
           )}
         </AnimatePresence>

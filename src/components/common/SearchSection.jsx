@@ -15,7 +15,7 @@ const RESULT_TYPES = [
   { id: 'company', label: 'Companies' },
 ];
 
-// each example fills BOTH fields
+// each example fills BOTH fields (built-in list: shown until the CMS has its own, CMS -> Pages -> Home -> Search)
 const EXAMPLES = [
   { product: 'Smartphones', hs: '851713' },
   { product: 'Cotton T-shirts', hs: '6109' },
@@ -65,8 +65,19 @@ const inputClass = (invalid) =>
       : 'border-neutral-200 focus:border-[#5DBAF6] dark:border-slate-700 dark:focus:border-blue-400'
   }`;
 
-export default function SearchSection({ onSearch }) {
+// `examples` comes from the CMS (a list of { product, hs }), or is null. An empty CMS list hides the buttons.
+export default function SearchSection({ onSearch, examples = null }) {
   const router = useRouter();
+  const exampleList = Array.isArray(examples)
+    ? examples
+        .map((e) => ({
+          product: String((e && e.product) ?? '').trim(),
+          hs: String((e && e.hs) ?? '')
+            .replace(/\D/g, '')
+            .slice(0, 10),
+        }))
+        .filter((e) => e.product || e.hs)
+    : EXAMPLES;
   const [tradeType, setTradeType] = useState('import');
   const [resultType, setResultType] = useState('data');
   const [product, setProduct] = useState('');
@@ -210,24 +221,26 @@ export default function SearchSection({ onSearch }) {
           )}
 
           {/* Quick examples: each fills both fields */}
-          <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-slate-400">
-            <span>Try:</span>
+          {exampleList.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-slate-400">
+              <span>Try:</span>
 
-            {EXAMPLES.map((ex) => (
-              <button
-                key={ex.hs}
-                type="button"
-                onClick={() => {
-                  setProduct(ex.product);
-                  setHs(ex.hs);
-                  setError('');
-                }}
-                className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-neutral-700 transition hover:border-[#5DBAF6] hover:text-neutral-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-400 dark:hover:text-white"
-              >
-                {ex.product} · {ex.hs}
-              </button>
-            ))}
-          </div>
+              {exampleList.map((ex, i) => (
+                <button
+                  key={`${ex.product}-${ex.hs}-${i}`}
+                  type="button"
+                  onClick={() => {
+                    setProduct(ex.product);
+                    setHs(ex.hs);
+                    setError('');
+                  }}
+                  className="rounded-full border border-neutral-200 bg-neutral-50 px-3 py-1 text-neutral-700 transition hover:border-[#5DBAF6] hover:text-neutral-950 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-blue-400 dark:hover:text-white"
+                >
+                  {[ex.product, ex.hs].filter(Boolean).join(' · ')}
+                </button>
+              ))}
+            </div>
+          )}
         </form>
       </div>
     </section>

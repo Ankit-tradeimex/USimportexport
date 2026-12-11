@@ -13,6 +13,10 @@ import TimelineSection from '@/components/home/TimelineSection';
 import TradeDataSection from '@/components/home/TradeDataSection';
 import { getPageLayout, getSectionContent } from '@/lib/cms/pages';
 import { flagSvg } from '@/lib/cms/flags';
+import { getFaqs } from '@/lib/cms/faqs';
+import { getHomeClients } from '@/lib/cms/clients';
+import { getTestimonials } from '@/lib/cms/testimonials';
+import { getHomeFeatured } from '@/lib/featured';
 
 // CMS section key -> the component that shows it
 const SECTIONS = {
@@ -57,6 +61,8 @@ const FROM_CMS = {
   countries: { rich: ['paragraph'] },
   as_featured: { rich: ['paragraph'] },
   happy_clients: { rich: ['paragraph'] },
+  testimonials: { rich: ['paragraph'] },
+  faq: { images: ['image'], rich: ['paragraph'] },
   ai_intelligence: { rich: ['paragraph'] },
   bill_of_lading: { rich: ['paragraph', 'cards.*.text'] },
   trade_statistics: { images: ['image'], rich: ['paragraph', 'benefits.*.description'] },
@@ -64,6 +70,14 @@ const FROM_CMS = {
 
 // extra preparation of a section's content on the server, after it is read
 const PREPARE = {
+  // the FAQ section also gets its questions from CMS -> FAQs (Home group)
+  faq: async (content) => ({ ...(content ?? {}), faqs: await getFaqs('home', LOCALE) }),
+  // the As Featured rows get their logos from CMS -> As Featured
+  as_featured: async (content) => ({ ...(content ?? {}), items: await getHomeFeatured(LOCALE) }),
+  // the Happy Clients wall gets its clients from CMS -> Happy Clients
+  happy_clients: async (content) => ({ ...(content ?? {}), clients: await getHomeClients(LOCALE) }),
+  // the Testimonials slider gets its cards from the clients marked "Show as a testimonial"
+  testimonials: async (content) => ({ ...(content ?? {}), items: await getTestimonials(LOCALE) }),
   // each country card gets its flag picture, made on the server from the country code
   countries: (content) =>
     content && Array.isArray(content.items)
