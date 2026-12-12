@@ -6,7 +6,7 @@ import { HiArrowLongRight } from 'react-icons/hi2';
 import { Typewriter } from 'react-simple-typewriter';
 import Link from 'next/link';
 import Image from 'next/image';
-import Stats from '../common/Stats';
+import StatsView from '../common/StatsView';
 import RichText from '../common/RichText';
 import { motion } from 'framer-motion';
 
@@ -188,7 +188,7 @@ export default function Hero({ content = null }) {
         <div className="my-6">
           <TickerBar items={content?.ticker} />
         </div>
-        <Stats items={stats} />
+        <StatsView items={stats} />
 
         <div className="grid items-center lg:grid-cols-2 gap-20">
           {/* ---------- left: copy ---------- */}

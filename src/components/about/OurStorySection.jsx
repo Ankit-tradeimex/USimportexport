@@ -2,8 +2,9 @@
 import { useRef } from 'react';
 import { MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
 import { Compass, Lightbulb, Rocket, Quote } from 'lucide-react';
+import RichText from '@/components/common/RichText';
 
-const CONTENT = {
+const DEFAULTS = {
   eyebrow: 'Our story',
   title: 'Why we built',
   accent: 'USimportdata',
@@ -39,7 +40,25 @@ const TONES = {
   blue: { bg: 'from-[#0A3161] to-[#4da3ff]', text: 'text-[#0A3161] dark:text-[#7cc4ff]' },
 };
 
-export default function OurStorySection() {
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (text) => `<p>${text}</p>`; // built-in text shown the same way as editor text
+
+export default function OurStorySection({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    eyebrow: pick(x.eyebrow, DEFAULTS.eyebrow),
+    title: pick(x.title, DEFAULTS.title),
+    accent: pick(x.accent, DEFAULTS.accent),
+    quote: pick(x.quote, DEFAULTS.quote),
+    closing: pick(x.closing, DEFAULTS.closing),
+  };
+  const chapters = CHAPTERS.map((chapter, i) => ({
+    ...chapter,
+    label: pick(x.chapters?.[i]?.label, chapter.label),
+    text: pick(x.chapters?.[i]?.text, para(chapter.text)),
+  }));
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 70%', 'end 60%'] });
   const fill = useSpring(scrollYProgress, { stiffness: 120, damping: 24 });
@@ -57,12 +76,12 @@ export default function OurStorySection() {
               transition={{ duration: 0.5 }}
             >
               <span className="inline-flex items-center rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0A3161] dark:border-white/10 dark:bg-white/5 dark:text-[#7cc4ff]">
-                {CONTENT.eyebrow}
+                {c.eyebrow}
               </span>
               <h2 className="mt-5 text-3xl font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-4xl lg:text-5xl dark:text-white">
-                {CONTENT.title}{' '}
+                {c.title}{' '}
                 <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                  {CONTENT.accent}
+                  {c.accent}
                 </span>
               </h2>
             </motion.div>
@@ -77,7 +96,7 @@ export default function OurStorySection() {
               <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-[#ff4d6d]/25 blur-3xl" />
               <Quote className="relative h-8 w-8 text-white/40" aria-hidden="true" />
               <blockquote className="relative mt-3 text-lg font-medium leading-relaxed sm:text-xl">
-                {CONTENT.quote}
+                {c.quote}
               </blockquote>
             </motion.figure>
           </div>
@@ -92,7 +111,7 @@ export default function OurStorySection() {
             />
 
             <ol className="space-y-8">
-              {CHAPTERS.map(({ Icon, label, text, tone }, i) => (
+              {chapters.map(({ Icon, label, text, tone }, i) => (
                 <motion.li
                   key={label}
                   initial={{ opacity: 0, x: 24 }}
@@ -112,9 +131,10 @@ export default function OurStorySection() {
                     >
                       0{i + 1} · {label}
                     </p>
-                    <p className="mt-3 text-[15px] leading-relaxed text-slate-600 sm:text-base dark:text-white/70">
-                      {text}
-                    </p>
+                    <RichText
+                      html={text}
+                      className="mt-3 text-[15px] leading-relaxed text-slate-600 sm:text-base dark:text-white/70"
+                    />
                   </div>
                 </motion.li>
               ))}
@@ -129,7 +149,7 @@ export default function OurStorySection() {
               className="mt-8 rounded-3xl border border-[#B31942]/20 bg-linear-to-r from-[#B31942]/5 to-[#0A3161]/5 p-6 sm:ml-[68px] dark:border-white/15 dark:from-[#ff4d6d]/10 dark:to-[#4da3ff]/10"
             >
               <p className="text-base font-semibold leading-relaxed text-slate-900 sm:text-lg dark:text-white">
-                {CONTENT.closing}
+                {c.closing}
               </p>
             </motion.div>
           </div>

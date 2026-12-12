@@ -1,4 +1,3 @@
-'use client';
 import AiSearchAudience from '@/components/ai-search/AiSearchAudience';
 import AiSearchDemoStrip from '@/components/ai-search/AiSearchDemoStrip';
 import AiSearchExamples from '@/components/ai-search/AiSearchExamples';
@@ -9,7 +8,7 @@ import AiVsManualSection from '@/components/ai-search/AiVsManualSection';
 import SearchLiveDataCta from '@/components/ai-search/SearchLiveDataCta';
 import AiSearchBar from '@/components/common/AiSearchBar';
 import FaqSection from '@/components/common/FaqSection';
-import AiTradeIntelligenceSection from '@/components/home/AiTradeIntelligenceSection';
+import AiTradeIntelligenceSection from '@/components/common/AiTradeIntelligenceSection';
 import { AI_SEARCH_FAQS } from '@/data/faqData';
 import React from 'react';
 

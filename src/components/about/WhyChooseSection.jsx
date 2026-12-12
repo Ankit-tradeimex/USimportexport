@@ -2,15 +2,15 @@
 import { useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { BadgeCheck, BarChart3, FileSearch, Handshake } from 'lucide-react';
+import RichText from '@/components/common/RichText';
 
-const CONTENT = {
+const DEFAULTS = {
   title: 'What makes USimportdata the',
   accent: 'best option for US trade data?',
   intro:
     'When it comes to choosing a US trade data provider, there are several reasons why USimportdata stands out from the competition. USimportdata is unique in many ways as your go-to platform for acquiring US trade data with many assets included for a user-friendly experience:',
 };
 
-/* TODO: only the "User-Friendly Platform" text was provided. Paste the other three. */
 const TABS = [
   {
     id: 'reliability',
@@ -38,14 +38,30 @@ const TABS = [
   },
 ];
 
-export default function WhyChooseSection() {
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (text) => `<p>${text}</p>`; // built-in text shown the same way as editor text
+
+export default function WhyChooseSection({ content = null }) {
   const reduce = useReducedMotion();
+  const x = content ?? {};
+  const c = {
+    title: pick(x.title, DEFAULTS.title),
+    accent: pick(x.accent, DEFAULTS.accent),
+    intro: pick(x.intro, para(DEFAULTS.intro)),
+  };
+  const tabs = TABS.map((item, i) => ({
+    ...item,
+    label: pick(x.tabs?.[i]?.label, item.label),
+    text: pick(x.tabs?.[i]?.text, para(item.text)),
+  }));
   const [active, setActive] = useState('reliability');
-  const tab = TABS.find((t) => t.id === active);
+  const tab = tabs.find((t) => t.id === active);
 
   const onKey = (e, i) => {
-    if (e.key === 'ArrowRight') setActive(TABS[(i + 1) % TABS.length].id);
-    if (e.key === 'ArrowLeft') setActive(TABS[(i - 1 + TABS.length) % TABS.length].id);
+    if (e.key === 'ArrowRight') setActive(tabs[(i + 1) % tabs.length].id);
+    if (e.key === 'ArrowLeft') setActive(tabs[(i - 1 + tabs.length) % tabs.length].id);
   };
 
   return (
@@ -61,14 +77,15 @@ export default function WhyChooseSection() {
             className="max-w-4xl"
           >
             <h2 className="text-3xl font-semibold leading-[1.12] tracking-tight text-slate-900 sm:text-4xl lg:text-5xl dark:text-white">
-              {CONTENT.title}{' '}
+              {c.title}{' '}
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                {CONTENT.accent}
+                {c.accent}
               </span>
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70">
-              {CONTENT.intro}
-            </p>
+            <RichText
+              html={c.intro}
+              className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70"
+            />
           </motion.div>
 
           {/* tabs */}
@@ -77,7 +94,7 @@ export default function WhyChooseSection() {
             aria-label="Why choose USimportdata"
             className="mt-10 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-slate-50 p-1.5 sm:inline-flex dark:border-white/10 dark:bg-white/5"
           >
-            {TABS.map(({ id, label, Icon }, i) => {
+            {tabs.map(({ id, label, Icon }, i) => {
               const on = id === active;
               return (
                 <button
@@ -136,9 +153,10 @@ export default function WhyChooseSection() {
                   <p className="text-xs font-semibold uppercase tracking-wider text-white/60">
                     {tab.label}
                   </p>
-                  <p className="mt-4 max-w-2xl text-lg leading-relaxed text-white/95 sm:text-xl">
-                    {tab.text}
-                  </p>
+                  <RichText
+                    html={tab.text}
+                    className="mt-4 max-w-2xl text-lg leading-relaxed text-white/95 sm:text-xl"
+                  />
                 </div>
 
                 {/* animated icon */}

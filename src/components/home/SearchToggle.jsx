@@ -3,8 +3,8 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Sparkles, Database } from 'lucide-react';
-import AiSearchBar from '../common/AiSearchBar';
-import SearchSection from '../common/SearchSection';
+import AiSearchBarView from '../common/AiSearchBarView';
+import SearchSectionView from '../common/SearchSectionView';
 
 // the button texts below are shown until the CMS has its own (CMS -> Pages -> Home -> Search)
 const SEARCH_MODES = [
@@ -20,7 +20,7 @@ const SEARCH_MODES = [
   },
 ];
 
-// `content` is the published Search section from the CMS, or null (it also holds the example searches)
+// `content` is the published Search section from the CMS, or null (the example searches are added to it from CMS -> Shared Content)
 export default function SearchToggle({ content = null }) {
   const [activeMode, setActiveMode] = useState('live');
 
@@ -79,7 +79,10 @@ export default function SearchToggle({ content = null }) {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3 }}
             >
-              <AiSearchBar examples={content?.aiExamples} suggestions={content?.aiSuggestions} />
+              <AiSearchBarView
+                examples={content?.aiExamples}
+                suggestions={content?.aiSuggestions}
+              />
             </motion.div>
           ) : (
             <motion.div
@@ -89,7 +92,7 @@ export default function SearchToggle({ content = null }) {
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.3 }}
             >
-              <SearchSection examples={content?.liveExamples} />
+              <SearchSectionView examples={content?.liveExamples} />
             </motion.div>
           )}
         </AnimatePresence>

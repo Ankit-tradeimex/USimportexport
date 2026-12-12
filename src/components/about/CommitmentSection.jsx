@@ -2,8 +2,9 @@
 import { useEffect, useState } from 'react';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { SlidersHorizontal, Target, Timer, Users } from 'lucide-react';
+import RichText from '@/components/common/RichText';
 
-const CONTENT = {
+const DEFAULTS = {
   title: 'The commitment of USimportdata',
   accent: 'to US trade data',
   text: 'At USimportdata, we are devoted to excellence in everything we do. This commitment is meditated within the excellence of our US trade data, the reliability of our platform, and the extent of the data details we offer to our clients. USimportdata is the leading US trade data provider - we’re a trusted partner in supporting our clients navigate the complexities of US trade. Our determination to accuracy, reliability, and excellence sets us apart from the opposition and permits our customers to make knowledgeable selections with confidence.',
@@ -40,14 +41,30 @@ const PILLARS = [
   },
 ];
 
-export default function CommitmentSection() {
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (text) => `<p>${text}</p>`; // built-in text shown the same way as editor text
+
+export default function CommitmentSection({ content = null }) {
   const reduce = useReducedMotion();
+  const x = content ?? {};
+  const c = {
+    title: pick(x.title, DEFAULTS.title),
+    accent: pick(x.accent, DEFAULTS.accent),
+    text: pick(x.text, para(DEFAULTS.text)),
+  };
+  const pillars = PILLARS.map((pillar, i) => ({
+    ...pillar,
+    title: pick(x.pillars?.[i]?.title, pillar.title),
+    text: pick(x.pillars?.[i]?.text, para(pillar.text)),
+  }));
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (reduce || paused) return;
-    const t = setInterval(() => setActive((i) => (i + 1) % PILLARS.length), 4500);
+    const t = setInterval(() => setActive((i) => (i + 1) % pillars.length), 4500);
     return () => clearInterval(t);
   }, [reduce, paused]);
 
@@ -64,14 +81,15 @@ export default function CommitmentSection() {
             className="max-w-4xl"
           >
             <h2 className="text-3xl font-semibold leading-[1.12] tracking-tight text-slate-900 sm:text-4xl lg:text-5xl dark:text-white">
-              {CONTENT.title}{' '}
+              {c.title}{' '}
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                {CONTENT.accent}
+                {c.accent}
               </span>
             </h2>
-            <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70">
-              {CONTENT.text}
-            </p>
+            <RichText
+              html={c.text}
+              className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70"
+            />
           </motion.div>
 
           {/* expanding pillars */}
@@ -79,7 +97,7 @@ export default function CommitmentSection() {
             className="mt-12 flex flex-col gap-4 lg:h-[420px] lg:flex-row"
             onMouseLeave={() => setPaused(false)}
           >
-            {PILLARS.map(({ Icon, title, text, grad, glow }, i) => {
+            {pillars.map(({ Icon, title, text, grad, glow }, i) => {
               const on = active === i;
               return (
                 <motion.button
@@ -132,15 +150,14 @@ export default function CommitmentSection() {
                         on ? 'lg:max-h-48 lg:opacity-100' : ''
                       }`}
                     >
-                      <p
+                      <RichText
+                        html={text}
                         className={`mt-3 text-[15px] leading-relaxed lg:min-w-[300px] ${
                           on
                             ? 'text-white/85'
                             : 'text-slate-600 dark:text-white/70 lg:text-white/85'
                         }`}
-                      >
-                        {text}
-                      </p>
+                      />
                     </div>
                   </div>
                 </motion.button>

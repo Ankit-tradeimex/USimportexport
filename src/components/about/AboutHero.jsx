@@ -12,11 +12,12 @@ import {
   TrendingUp,
 } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
+import RichText from '@/components/common/RichText';
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
-const CONTENT = {
+const DEFAULTS = {
   badge: 'About Us',
   titleTop: 'Your Gateway to',
   titleAccent: 'US Trade Data',
@@ -27,7 +28,40 @@ const CONTENT = {
   chips: ['US importers & exporters', 'Market tendencies', 'Competitor history'],
 };
 
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (text) => `<p>${text}</p>`; // built-in text shown the same way as editor text
+
 const INSIGHTS = ['US market tendencies', 'Purchaser conduct', 'Competitor history'];
+
+// the CMS text mixed with the built-in text
+function build(content) {
+  const x = content ?? {};
+  const names = (list, fallback) => {
+    const items = Array.isArray(list)
+      ? list.map((row) => row?.text).filter((t) => typeof t === 'string' && t.trim() !== '')
+      : [];
+    return items.length ? items : fallback;
+  };
+  return {
+    badge: pick(x.badge, DEFAULTS.badge),
+    titleTop: pick(x.titleTop, DEFAULTS.titleTop),
+    titleAccent: pick(x.titleAccent, DEFAULTS.titleAccent),
+    company: pick(x.company, DEFAULTS.company),
+    text: pick(x.text, para(DEFAULTS.text)),
+    primary: {
+      label: pick(x.primaryLabel, DEFAULTS.primary.label),
+      href: pick(x.primaryLink, DEFAULTS.primary.href),
+    },
+    secondary: {
+      label: pick(x.secondaryLabel, DEFAULTS.secondary.label),
+      href: pick(x.secondaryLink, DEFAULTS.secondary.href),
+    },
+    chips: names(x.chips, DEFAULTS.chips),
+    insights: names(x.insights, INSIGHTS),
+  };
+}
 
 /* decorative chart paths (no real data) */
 const IMPORT_LINE =
@@ -55,7 +89,7 @@ function MiniBars({ tone }) {
 /* ------------------------------------------------------------------ */
 /* Right visual: product preview card with floating tiles              */
 /* ------------------------------------------------------------------ */
-function BrandPreview() {
+function BrandPreview({ insights }) {
   const reduce = useReducedMotion();
   const float = (d) =>
     reduce
@@ -138,7 +172,7 @@ function BrandPreview() {
 
         {/* insights */}
         <ul className="mt-5 space-y-2.5">
-          {INSIGHTS.map((t, i) => (
+          {insights.map((t, i) => (
             <motion.li
               key={t}
               initial={{ opacity: 0, x: -12 }}
@@ -216,8 +250,9 @@ function BrandPreview() {
 /* ------------------------------------------------------------------ */
 /* Hero                                                                */
 /* ------------------------------------------------------------------ */
-export default function AboutHero() {
+export default function AboutHero({ content = null }) {
   const reduce = useReducedMotion();
+  const c = build(content);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -266,7 +301,7 @@ export default function AboutHero() {
                   )}
                   <span className="relative inline-flex h-2 w-2 rounded-full bg-[#B31942]" />
                 </span>
-                {CONTENT.badge}
+                {c.badge}
               </motion.span>
 
               <motion.h1
@@ -275,9 +310,9 @@ export default function AboutHero() {
                 transition={{ duration: 0.6, delay: 0.08 }}
                 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl dark:text-white"
               >
-                {CONTENT.titleTop}{' '}
+                {c.titleTop}{' '}
                 <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                  {CONTENT.titleAccent}
+                  {c.titleAccent}
                 </span>
               </motion.h1>
 
@@ -287,17 +322,17 @@ export default function AboutHero() {
                 transition={{ duration: 0.5, delay: 0.14 }}
                 className="mt-4 text-sm font-semibold uppercase tracking-wider text-[#B31942] dark:text-[#ff8da0]"
               >
-                {CONTENT.company}
+                {c.company}
               </motion.p>
 
-              <motion.p
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.2 }}
                 className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70"
               >
-                {CONTENT.text}
-              </motion.p>
+                <RichText html={c.text} />
+              </motion.div>
 
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
@@ -306,10 +341,10 @@ export default function AboutHero() {
                 className="mt-8 flex flex-wrap items-center gap-3"
               >
                 <Link
-                  href={CONTENT.primary.href}
+                  href={c.primary.href}
                   className="group inline-flex items-center gap-2 rounded-xl bg-[#0A3161] px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.03] hover:bg-[#0c3d78] dark:bg-white dark:text-[#0A1A4A] dark:hover:bg-white/90"
                 >
-                  {CONTENT.primary.label}
+                  {c.primary.label}
                   <motion.span
                     animate={reduce ? undefined : { x: [0, 5, 0] }}
                     transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
@@ -319,10 +354,10 @@ export default function AboutHero() {
                   </motion.span>
                 </Link>
                 <Link
-                  href={CONTENT.secondary.href}
+                  href={c.secondary.href}
                   className="inline-flex items-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-medium text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 dark:border-white/25 dark:bg-white/5 dark:text-white dark:backdrop-blur dark:hover:border-white/50 dark:hover:bg-white/10"
                 >
-                  {CONTENT.secondary.label}
+                  {c.secondary.label}
                 </Link>
               </motion.div>
 
@@ -332,7 +367,7 @@ export default function AboutHero() {
                 transition={{ delay: 0.45 }}
                 className="mt-8 flex flex-wrap gap-x-6 gap-y-3"
               >
-                {CONTENT.chips.map((label) => (
+                {c.chips.map((label) => (
                   <li
                     key={label}
                     className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-white/80"
@@ -348,7 +383,7 @@ export default function AboutHero() {
             </div>
 
             {/* visual */}
-            <BrandPreview />
+            <BrandPreview insights={c.insights} />
           </div>
         </div>
       </section>

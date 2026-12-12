@@ -4,18 +4,6 @@ import { getSettings } from './settings';
 export const SITE_URL = (process.env.SITE_URL ?? 'https://usimportdata.com').replace(/\/$/, '');
 const LOCALE = 'en'; // becomes dynamic when the /es and /pt routes exist
 
-/*
-  Builds the <head> tags of a page from the CMS.
-  For every tag the first value found wins:
-    1. the page's own SEO (CMS -> SEO)
-    2. the site defaults (CMS -> Site Settings)
-    3. the `fallback` you pass in (the text already in the code)
-
-  Use it in a page file:
-    export async function generateMetadata() {
-      return cmsMetadata('/about', { title: '...', description: '...' });
-    }
-*/
 export async function cmsMetadata(path, fallback = {}) {
   let seo = null;
   let settings = {};

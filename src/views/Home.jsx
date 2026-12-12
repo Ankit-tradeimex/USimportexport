@@ -1,6 +1,6 @@
 import FaqSection from '@/components/common/FaqSection';
 import TestimonialsSection from '@/components/common/TestimonialSection';
-import AiTradeIntelligenceSection from '@/components/home/AiTradeIntelligenceSection';
+import AiTradeIntelligenceSection from '@/components/common/AiTradeIntelligenceSection';
 import AsFeatured from '@/components/home/AsFeatured';
 import BlogSection from '@/components/home/BlogSection';
 import BolSection from '@/components/home/BolSection';
@@ -17,6 +17,7 @@ import { getFaqs } from '@/lib/cms/faqs';
 import { getHomeClients } from '@/lib/cms/clients';
 import { getTestimonials } from '@/lib/cms/testimonials';
 import { getHomeFeatured } from '@/lib/featured';
+import { getShared } from '@/lib/cms/shared';
 
 // CMS section key -> the component that shows it
 const SECTIONS = {
@@ -63,13 +64,24 @@ const FROM_CMS = {
   happy_clients: { rich: ['paragraph'] },
   testimonials: { rich: ['paragraph'] },
   faq: { images: ['image'], rich: ['paragraph'] },
-  ai_intelligence: { rich: ['paragraph'] },
   bill_of_lading: { rich: ['paragraph', 'cards.*.text'] },
   trade_statistics: { images: ['image'], rich: ['paragraph', 'benefits.*.description'] },
 };
 
 // extra preparation of a section's content on the server, after it is read
 const PREPARE = {
+  // the numbers strip comes from CMS -> Shared Content
+  hero: async (content) => ({ ...(content ?? {}), stats: (await getShared('numbers'))?.stats }),
+  // the example searches come from CMS -> Shared Content
+  search: async (content) => {
+    const [ai, live] = await Promise.all([getShared('ai_search'), getShared('live_search')]);
+    return {
+      ...(content ?? {}),
+      aiExamples: ai?.aiExamples,
+      aiSuggestions: ai?.aiSuggestions,
+      liveExamples: live?.liveExamples,
+    };
+  },
   // the FAQ section also gets its questions from CMS -> FAQs (Home group)
   faq: async (content) => ({ ...(content ?? {}), faqs: await getFaqs('home', LOCALE) }),
   // the As Featured rows get their logos from CMS -> As Featured

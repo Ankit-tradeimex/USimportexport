@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { Eye, Handshake, Lightbulb, ShieldCheck, TrendingUp } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
+import RichText from '@/components/common/RichText';
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -20,6 +21,11 @@ const VISION = {
   accent: 'for US trade data',
   text: 'USimportdata is at the forefront of providing US import-export data to businesses around the world. This information empowers agencies to make strategic choices, optimize supply chains, and identify new growth possibilities. At USimportdata, our vision is simple: to be the most precise and best US trade data provider company. We are dedicated to excellence in the whole lot we do, from the accuracy of our information to the satisfaction of our customer support.',
 };
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (text) => `<p>${text}</p>`; // built-in text shown the same way as editor text
 
 /* order matters: 0 + 2 sit on the left, 1 + 3 on the right (large screens) */
 const PILLARS = [
@@ -71,7 +77,7 @@ const NODE_R = 38; // % of container
 /* ------------------------------------------------------------------ */
 /* Orbit diagram                                                       */
 /* ------------------------------------------------------------------ */
-function VisionOrbit({ active, setActive }) {
+function VisionOrbit({ active, setActive, pillars, label }) {
   const reduce = useReducedMotion();
 
   return (
@@ -125,7 +131,7 @@ function VisionOrbit({ active, setActive }) {
               y2={y}
               strokeWidth={on ? 0.9 : 0.35}
               strokeLinecap="round"
-              className={`transition-all duration-300 ${on ? TONES[PILLARS[i].tone].stroke : 'stroke-slate-300 dark:stroke-white/20'}`}
+              className={`transition-all duration-300 ${on ? TONES[pillars[i].tone].stroke : 'stroke-slate-300 dark:stroke-white/20'}`}
             />
           );
         })}
@@ -142,12 +148,12 @@ function VisionOrbit({ active, setActive }) {
         )}
         <Eye className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
         <span className="mt-1 text-[11px] font-semibold uppercase tracking-wider sm:text-xs">
-          Our vision
+          {label}
         </span>
       </div>
 
       {/* nodes */}
-      {PILLARS.map(({ Icon, tone }, i) => {
+      {pillars.map(({ Icon, tone }, i) => {
         const rad = (ANGLES[i] * Math.PI) / 180;
         const left = 50 + NODE_R * Math.cos(rad);
         const top = 50 + NODE_R * Math.sin(rad);
@@ -156,7 +162,7 @@ function VisionOrbit({ active, setActive }) {
           <button
             key={i}
             type="button"
-            aria-label={PILLARS[i].title}
+            aria-label={pillars[i].title}
             onMouseEnter={() => setActive(i)}
             onFocus={() => setActive(i)}
             style={{ left: `${left}%`, top: `${top}%` }}
@@ -177,8 +183,8 @@ function VisionOrbit({ active, setActive }) {
 /* ------------------------------------------------------------------ */
 /* Pillar card                                                         */
 /* ------------------------------------------------------------------ */
-function PillarCard({ index, active, setActive }) {
-  const { Icon, title, text, tone } = PILLARS[index];
+function PillarCard({ index, active, setActive, pillars }) {
+  const { Icon, title, text, tone } = pillars[index];
   const on = active === index;
 
   return (
@@ -202,7 +208,10 @@ function PillarCard({ index, active, setActive }) {
       <h3 className="mt-4 text-lg font-semibold leading-snug text-slate-900 dark:text-white">
         {title}
       </h3>
-      <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-white/70">{text}</p>
+      <RichText
+        html={text}
+        className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-white/70"
+      />
     </motion.article>
   );
 }
@@ -210,14 +219,35 @@ function PillarCard({ index, active, setActive }) {
 /* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
-export default function VisionSection() {
+export default function VisionSection({ content = null }) {
   const reduce = useReducedMotion();
+  const x = content ?? {};
+  const situation = {
+    title: pick(x.situationTitle, SITUATION.title),
+    accent: pick(x.situationAccent, SITUATION.accent),
+    text: pick(x.situationText, para(SITUATION.text)),
+    cta: {
+      label: pick(x.ctaLabel, SITUATION.cta.label),
+      href: pick(x.ctaLink, SITUATION.cta.href),
+    },
+  };
+  const vision = {
+    title: pick(x.visionTitle, VISION.title),
+    accent: pick(x.visionAccent, VISION.accent),
+    text: pick(x.visionText, para(VISION.text)),
+    label: pick(x.orbitLabel, 'Our vision'),
+  };
+  const pillars = PILLARS.map((pillar, i) => ({
+    ...pillar,
+    title: pick(x.pillars?.[i]?.title, pillar.title),
+    text: pick(x.pillars?.[i]?.text, para(pillar.text)),
+  }));
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (reduce || paused) return;
-    const t = setInterval(() => setActive((i) => (i + 1) % PILLARS.length), 3500);
+    const t = setInterval(() => setActive((i) => (i + 1) % pillars.length), 3500);
     return () => clearInterval(t);
   }, [reduce, paused]);
 
@@ -241,20 +271,21 @@ export default function VisionSection() {
 
             <div className="relative grid items-center gap-8 lg:grid-cols-[1fr_1.4fr] lg:gap-14">
               <h2 className="text-3xl font-semibold leading-[1.12] tracking-tight sm:text-4xl lg:text-[2.6rem]">
-                {SITUATION.title}{' '}
+                {situation.title}{' '}
                 <span className="bg-linear-to-r from-[#ff8da0] via-white to-[#7cc4ff] bg-clip-text text-transparent">
-                  {SITUATION.accent}
+                  {situation.accent}
                 </span>
               </h2>
               <div>
-                <p className="border-l-2 border-white/25 pl-5 text-[15px] leading-[1.85] text-white/75 sm:text-base">
-                  {SITUATION.text}
-                </p>
+                <RichText
+                  html={situation.text}
+                  className="border-l-2 border-white/25 pl-5 text-[15px] leading-[1.85] text-white/75 sm:text-base"
+                />
                 <Link
-                  href={SITUATION.cta.href}
+                  href={situation.cta.href}
                   className="group mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#0A1A4A] shadow-[0_10px_40px_rgba(124,196,255,0.3)] transition hover:scale-[1.03]"
                 >
-                  {SITUATION.cta.label}
+                  {situation.cta.label}
                   <motion.span
                     animate={reduce ? undefined : { x: [0, 5, 0] }}
                     transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
@@ -277,29 +308,35 @@ export default function VisionSection() {
               className="mx-auto max-w-4xl text-center"
             >
               <h2 className="text-3xl font-semibold leading-[1.12] tracking-tight text-slate-900 sm:text-4xl lg:text-5xl dark:text-white">
-                {VISION.title}{' '}
+                {vision.title}{' '}
                 <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                  {VISION.accent}
+                  {vision.accent}
                 </span>
               </h2>
-              <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70">
-                {VISION.text}
-              </p>
+              <RichText
+                html={vision.text}
+                className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70"
+              />
             </motion.div>
 
             <div className="mt-14 grid items-center gap-6 lg:grid-cols-[1fr_380px_1fr] lg:gap-8">
               {/* mobile/tablet: orbit first */}
               <div className="order-first lg:order-none lg:col-start-2 lg:row-start-1">
-                <VisionOrbit active={active} setActive={setActive} />
+                <VisionOrbit
+                  active={active}
+                  setActive={setActive}
+                  pillars={pillars}
+                  label={vision.label}
+                />
               </div>
 
               <div className="grid gap-5 lg:col-start-1 lg:row-start-1">
-                <PillarCard index={0} active={active} setActive={setActive} />
-                <PillarCard index={2} active={active} setActive={setActive} />
+                <PillarCard index={0} active={active} setActive={setActive} pillars={pillars} />
+                <PillarCard index={2} active={active} setActive={setActive} pillars={pillars} />
               </div>
               <div className="grid gap-5 lg:col-start-3 lg:row-start-1">
-                <PillarCard index={1} active={active} setActive={setActive} />
-                <PillarCard index={3} active={active} setActive={setActive} />
+                <PillarCard index={1} active={active} setActive={setActive} pillars={pillars} />
+                <PillarCard index={3} active={active} setActive={setActive} pillars={pillars} />
               </div>
             </div>
           </div>

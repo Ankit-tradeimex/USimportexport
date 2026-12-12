@@ -460,7 +460,7 @@ function Overview({ stats, panelTitle, liveLabel }) {
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
 // `content` is the published AI Intelligence section from the CMS, or null
-export default function AiTradeIntelligenceSection({ content = null }) {
+export default function AiTradeIntelligenceSectionView({ content = null }) {
   const reduce = useReducedMotion();
   const [hoverId, setHoverId] = useState(null);
 
