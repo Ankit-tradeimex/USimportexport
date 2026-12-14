@@ -1,15 +1,15 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { MotionConfig, animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { CLIENTS } from '@/data/clientsData';
+import RichText from '@/components/common/RichText';
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
-const CONTENT = {
+const DEFAULTS = {
   title: 'A Growing',
   accent: 'Client Network',
   text: 'USImportdata takes pride in its diverse and expanding client base across the United States and worldwide. With more than 10,000 active users, our trade database platform supports companies of all sizes, from startups exploring new markets to multinational corporations managing complex import–export trade. Our extensive network is proof of our commitment to data accuracy, service quality, and client success.',
@@ -87,11 +87,13 @@ function Tile({ client, index }) {
           }}
         />
         {client.logo ? (
-          <Image
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
             src={client.logo}
             alt={client.name}
             width={320}
             height={120}
+            loading="lazy"
             className="relative h-full w-full object-contain opacity-80 grayscale transition duration-300 group-hover:opacity-100 group-hover:grayscale-0"
           />
         ) : (
@@ -107,7 +109,33 @@ function Tile({ client, index }) {
 /* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
-export default function ClientNetworkSection() {
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (text) => `<p>${text}</p>`; // built-in text shown the same way as editor text
+
+// the number comes from CMS -> Shared Content -> Numbers strip (second box); the label is edited on this page
+function buildStat(content, label) {
+  const shared = content?.stat;
+  const value = Number(shared?.value);
+  return value > 0
+    ? { value, suffix: typeof shared.suffix === 'string' ? shared.suffix : '', label }
+    : { value: DEFAULTS.stat.value, suffix: DEFAULTS.stat.suffix, label };
+}
+
+// `content.clients` are the clients of CMS -> Happy Clients; when it has none, the built-in list is shown
+export default function ClientNetworkSection({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    title: pick(x.title, DEFAULTS.title),
+    accent: pick(x.accent, DEFAULTS.accent),
+    text: pick(x.text, para(DEFAULTS.text)),
+    lead: pick(x.lead, DEFAULTS.lead),
+    stat: buildStat(content, pick(x.statLabel, DEFAULTS.stat.label)),
+    cta: { label: pick(x.ctaLabel, DEFAULTS.cta.label), href: pick(x.ctaLink, DEFAULTS.cta.href) },
+    more: pick(x.moreLabel, 'and many more'),
+  };
+  const clients = content?.clients?.length ? content.clients : CLIENTS;
   return (
     <MotionConfig reducedMotion="user">
       <section className="px-4 py-16 sm:py-24">
@@ -121,31 +149,32 @@ export default function ClientNetworkSection() {
               transition={{ duration: 0.5 }}
             >
               <h2 className="text-4xl font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl dark:text-white">
-                {CONTENT.title}{' '}
+                {c.title}{' '}
                 <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                  {CONTENT.accent}
+                  {c.accent}
                 </span>
               </h2>
 
-              <p className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70">
-                {CONTENT.text}
-              </p>
+              <RichText
+                html={c.text}
+                className="mt-5 text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70"
+              />
 
               {/* stat */}
               <div className="mt-8 flex items-center gap-5 rounded-3xl bg-[#07071f] bg-linear-to-br from-[#0a0a2e] via-[#17104d] to-[#0a1a4a] p-6 text-white shadow-xl">
                 <div className="bg-linear-to-r from-[#7cc4ff] via-white to-[#ff8da0] bg-clip-text text-5xl font-bold leading-none tracking-tight text-transparent sm:text-6xl">
-                  <CountUp value={CONTENT.stat.value} suffix={CONTENT.stat.suffix} />
+                  <CountUp value={c.stat.value} suffix={c.stat.suffix} />
                 </div>
                 <p className="text-sm font-semibold uppercase tracking-wider text-white/70">
-                  {CONTENT.stat.label}
+                  {c.stat.label}
                 </p>
               </div>
 
               <Link
-                href={CONTENT.cta.href}
+                href={c.cta.href}
                 className="group mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#0A3161] dark:text-[#7cc4ff]"
               >
-                {CONTENT.cta.label}
+                {c.cta.label}
                 <ArrowRight
                   className="h-4 w-4 transition-transform group-hover:translate-x-1"
                   aria-hidden="true"
@@ -162,12 +191,12 @@ export default function ClientNetworkSection() {
               viewport={{ once: true }}
               className="mb-5 text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-white/55"
             >
-              {CONTENT.lead}
+              {c.lead}
             </motion.p>
 
             <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-              {CLIENTS.map((c, i) => (
-                <Tile key={c.name} client={c} index={i} />
+              {clients.map((client, i) => (
+                <Tile key={`${client.name}-${i}`} client={client} index={i} />
               ))}
 
               {/* "and many more" fills the last row */}
@@ -179,7 +208,7 @@ export default function ClientNetworkSection() {
                 className="flex items-center justify-center gap-2.5 rounded-2xl bg-linear-to-r from-[#B31942] to-[#0A3161] p-5 text-center text-base font-semibold text-white shadow-lg sm:col-span-2"
               >
                 <Sparkles className="h-5 w-5" aria-hidden="true" />
-                and many more
+                {c.more}
               </motion.div>
             </div>
           </div>

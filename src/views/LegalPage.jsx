@@ -8,6 +8,7 @@ import LegalToc from '@/components/legal/LegalToc';
 
 import { LEGAL_LIST, getLegalPage } from '@/lib/legal';
 import { prepareLegalHtml } from '@/lib/legalContent';
+import { getShared } from '@/lib/cms/shared';
 
 const PROSE = [
   'text-[15.5px] leading-[1.85] text-slate-700 dark:text-white/75',
@@ -28,6 +29,9 @@ const PROSE = [
   '[&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:text-[13px] dark:[&_code]:bg-white/10',
   '[&_pre]:mt-4 [&_pre]:overflow-x-auto [&_pre]:rounded-xl [&_pre]:bg-slate-100 [&_pre]:p-4 dark:[&_pre]:bg-white/5',
 ].join(' ');
+
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
 
 // '2026-11-23' -> 'November 23, 2026'
 const dateText = (iso) => {
@@ -56,6 +60,18 @@ async function LegalContent({ slug }) {
   if (!page) notFound();
 
   const { html, toc, minutes } = prepareLegalHtml(page.content);
+
+  // the closing box is edited in CMS -> Shared Content -> Legal pages box
+  const shared = await getShared('legal_box');
+  const box = {
+    heading: pick(shared?.heading, 'Questions about this page?'),
+    text: pick(
+      shared?.text,
+      'Our team is happy to explain anything on this page. Send us a message and we will get back to you.',
+    ),
+    buttonLabel: pick(shared?.buttonLabel, 'Contact Us'),
+    buttonLink: pick(shared?.buttonLink, '/contact-us'),
+  };
 
   const at = LEGAL_LIST.findIndex((p) => p.slug === slug);
   const next = LEGAL_LIST[(at + 1) % LEGAL_LIST.length];
@@ -120,18 +136,15 @@ async function LegalContent({ slug }) {
             <Mail className="h-5 w-5" aria-hidden="true" />
           </span>
           <h2 className="relative mt-4 text-2xl font-semibold text-white sm:text-3xl">
-            Questions about this page?
+            {box.heading}
           </h2>
-          <p className="relative mx-auto mt-3 max-w-xl text-white/70">
-            Our team is happy to explain anything on this page. Send us a message and we will get
-            back to you.
-          </p>
+          <p className="relative mx-auto mt-3 max-w-xl text-white/70">{box.text}</p>
           <div className="relative mt-7">
             <Link
-              href="/contact-us"
+              href={box.buttonLink}
               className="inline-block rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#0A1A4A] shadow-lg transition hover:scale-[1.03]"
             >
-              Contact Us
+              {box.buttonLabel}
             </Link>
           </div>
         </div>

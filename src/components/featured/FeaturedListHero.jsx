@@ -2,8 +2,20 @@
 import Link from 'next/link';
 import { MotionConfig, motion } from 'framer-motion';
 import { ChevronRight, Home, Newspaper } from 'lucide-react';
+import RichText from '@/components/common/RichText';
 
-export default function FeaturedListHero({ count }) {
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+
+const DEFAULT_INTRO =
+  '<p>USImportData.com has been referenced by leading global media platforms, financial publications, and policy analysts for accurate, shipment-level trade data, market intelligence, verified databases, and actionable import-export insights.</p>';
+
+// content: the As Featured page text from the CMS (or null). content.intro is the Home As Featured paragraph.
+export default function FeaturedListHero({ count, content = null }) {
+  const heading = pick(content?.heading, 'As Featured On');
+  const unit = pick(content?.countLabel, 'publications');
+  const intro = pick(content?.intro, DEFAULT_INTRO);
   return (
     <MotionConfig reducedMotion="user">
       <section className="relative overflow-hidden rounded-b-[2.5rem] bg-linear-to-br from-[#B31942] via-[#6b1d4e] to-[#0A3161] px-4 pb-20 pt-10 text-white sm:pb-24">
@@ -46,7 +58,7 @@ export default function FeaturedListHero({ count }) {
               className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-4 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] backdrop-blur"
             >
               <Newspaper className="h-3.5 w-3.5" aria-hidden="true" />
-              {count} publications
+              {count} {unit}
             </motion.span>
 
             <motion.h1
@@ -55,19 +67,17 @@ export default function FeaturedListHero({ count }) {
               transition={{ duration: 0.6, delay: 0.08 }}
               className="mt-5 font-serif text-4xl font-semibold leading-tight tracking-tight sm:text-5xl lg:text-6xl"
             >
-              As Featured On
+              {heading}
             </motion.h1>
 
-            <motion.p
+            <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.6, delay: 0.18 }}
               className="mt-5 text-base leading-relaxed text-white/85 sm:text-lg"
             >
-              USImportData.com has been referenced by leading global media platforms, financial
-              publications, and policy analysts for accurate, shipment-level trade data, market
-              intelligence, verified databases, and actionable import-export insights.
-            </motion.p>
+              <RichText html={intro} />
+            </motion.div>
           </div>
         </div>
       </section>

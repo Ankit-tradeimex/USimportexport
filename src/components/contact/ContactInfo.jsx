@@ -65,21 +65,39 @@ function InfoCard({ Icon, title, tone, children, delay }) {
 const linkCls =
   'break-all text-base font-semibold text-slate-900 transition hover:text-[#B31942] dark:text-white dark:hover:text-[#ff8da0]';
 
-export default function ContactInfo() {
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+
+// content: the Contact page text from the CMS (or null). content.contact: the emails, phones and address of Site Settings.
+export default function ContactInfo({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    emailTitle: pick(x.emailTitle, 'Email us'),
+    phoneTitle: pick(x.phoneTitle, 'Call us'),
+    addressTitle: pick(x.addressTitle, 'Visit us'),
+    company: pick(x.company, CONTACT.company),
+    companyText: pick(x.companyText, 'USimportdata is an exclusive product of TradeImeX.'),
+  };
+  const emails = content?.contact?.emails?.length ? content.contact.emails : [CONTACT.email];
+  const phones = content?.contact?.phones?.length ? content.contact.phones : CONTACT.phones;
+  const address = pick(content?.contact?.address, CONTACT.address);
   return (
     <MotionConfig reducedMotion="user">
       <div className="space-y-5">
-        <InfoCard Icon={Mail} title="Email us" tone="red" delay={0}>
-          <div className="flex items-center justify-between gap-3">
-            <a href={`mailto:${CONTACT.email}`} className={linkCls}>
-              {CONTACT.email}
-            </a>
-            <CopyButton value={CONTACT.email} label="email" />
-          </div>
+        <InfoCard Icon={Mail} title={c.emailTitle} tone="red" delay={0}>
+          {emails.map((email) => (
+            <div key={email} className="flex items-center justify-between gap-3">
+              <a href={`mailto:${email}`} className={linkCls}>
+                {email}
+              </a>
+              <CopyButton value={email} label="email" />
+            </div>
+          ))}
         </InfoCard>
 
-        <InfoCard Icon={Phone} title="Call us" tone="blue" delay={0.08}>
-          {CONTACT.phones.map((p) => (
+        <InfoCard Icon={Phone} title={c.phoneTitle} tone="blue" delay={0.08}>
+          {phones.map((p) => (
             <div key={p} className="flex items-center justify-between gap-3">
               <a href={`tel:${p.replace(/[^+\d]/g, '')}`} className={linkCls}>
                 {p}
@@ -89,9 +107,9 @@ export default function ContactInfo() {
           ))}
         </InfoCard>
 
-        <InfoCard Icon={MapPin} title="Visit us" tone="red" delay={0.16}>
-          <p className="text-base font-semibold text-slate-900 dark:text-white">
-            {CONTACT.address}
+        <InfoCard Icon={MapPin} title={c.addressTitle} tone="red" delay={0.16}>
+          <p className="whitespace-pre-line text-base font-semibold text-slate-900 dark:text-white">
+            {address}
           </p>
         </InfoCard>
 
@@ -109,10 +127,8 @@ export default function ContactInfo() {
               <Building2 className="h-5 w-5 text-[#7cc4ff]" aria-hidden="true" />
             </span>
             <div>
-              <p className="font-semibold">{CONTACT.company}</p>
-              <p className="mt-1 text-sm leading-relaxed text-white/70">
-                USimportdata is an exclusive product of TradeImeX.
-              </p>
+              <p className="font-semibold">{c.company}</p>
+              <p className="mt-1 text-sm leading-relaxed text-white/70">{c.companyText}</p>
             </div>
           </div>
         </motion.div>

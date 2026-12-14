@@ -34,7 +34,7 @@ const rise = {
 };
 
 // items: featured publications. Every card opens that publication's detail page.
-export default function FeaturedGrid({ items }) {
+export default function FeaturedGrid({ items, cardLabel = 'Read Full Coverage' }) {
   return (
     <MotionConfig reducedMotion="user">
       <motion.ul
@@ -63,7 +63,7 @@ export default function FeaturedGrid({ items }) {
               )}
 
               <span className="mt-auto inline-flex items-center gap-2 pt-5 text-sm font-semibold text-[#0A3161] dark:text-[#7cc4ff]">
-                Read Full Coverage
+                {cardLabel}
                 <ArrowRight
                   className="h-4 w-4 transition group-hover:translate-x-1.5"
                   aria-hidden="true"

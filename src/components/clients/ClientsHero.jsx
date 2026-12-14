@@ -4,11 +4,12 @@ import Link from 'next/link';
 import { MotionConfig, animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { Check, ChevronRight, Home, Users } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
+import RichText from '@/components/common/RichText';
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
-const CONTENT = {
+const DEFAULTS = {
   badge: 'Our Clients',
   titleTop: 'Empowering Businesses with',
   titleAccent: 'Accurate and Actionable US Trade Data',
@@ -26,6 +27,47 @@ const CONTENT = {
 /* client names from your content, shown as plain text (no logos) */
 const INNER = ['Deloitte', 'Samsung', 'Hyundai', 'Realme'];
 const OUTER = ['ExxonMobil', 'Dow Chemical', 'Nikon', 'LG', 'Tata'];
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (text) => `<p>${text}</p>`; // built-in text shown the same way as editor text
+
+// the number comes from CMS -> Shared Content -> Numbers strip (second box); the label is edited on this page
+function buildStat(content, label) {
+  const shared = content?.stat;
+  const value = Number(shared?.value);
+  return value > 0
+    ? { value, suffix: typeof shared.suffix === 'string' ? shared.suffix : '', label }
+    : { value: DEFAULTS.stat.value, suffix: DEFAULTS.stat.suffix, label };
+}
+
+// the CMS text mixed with the built-in text. The names in the orbit are the clients of CMS -> Happy Clients.
+function build(content) {
+  const x = content ?? {};
+  const names = (content?.clients ?? []).map((client) => client.name).filter(Boolean);
+  const points = Array.isArray(x.points)
+    ? x.points.map((row) => row?.text).filter((t) => typeof t === 'string' && t.trim() !== '')
+    : [];
+  return {
+    badge: pick(x.badge, DEFAULTS.badge),
+    titleTop: pick(x.titleTop, DEFAULTS.titleTop),
+    titleAccent: pick(x.titleAccent, DEFAULTS.titleAccent),
+    text: pick(x.text, para(DEFAULTS.text)),
+    primary: {
+      label: pick(x.primaryLabel, DEFAULTS.primary.label),
+      href: pick(x.primaryLink, DEFAULTS.primary.href),
+    },
+    secondary: {
+      label: pick(x.secondaryLabel, DEFAULTS.secondary.label),
+      href: pick(x.secondaryLink, DEFAULTS.secondary.href),
+    },
+    points: points.length ? points : DEFAULTS.points,
+    stat: buildStat(content, pick(x.statLabel, DEFAULTS.stat.label)),
+    inner: names.length >= 6 ? names.slice(0, 4) : INNER,
+    outer: names.length >= 6 ? names.slice(4, 9) : OUTER,
+  };
+}
 
 /* ------------------------------------------------------------------ */
 /* Count-up                                                            */
@@ -101,7 +143,7 @@ function Orbit({ names, radius, duration, reverse, tone }) {
   );
 }
 
-function ClientOrbit() {
+function ClientOrbit({ inner, outer, stat }) {
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[520px]">
       <style>{`@keyframes clients-spin { to { transform: rotate(360deg); } }`}</style>
@@ -111,8 +153,8 @@ function ClientOrbit() {
       <div className="absolute inset-[8%] rounded-full border border-dashed border-slate-300 dark:border-white/20" />
       <div className="absolute inset-[24%] rounded-full border border-slate-300 dark:border-white/15" />
 
-      <Orbit names={OUTER} radius={42} duration={90} tone="blue" />
-      <Orbit names={INNER} radius={26} duration={70} reverse tone="red" />
+      <Orbit names={outer} radius={42} duration={90} tone="blue" />
+      <Orbit names={inner} radius={26} duration={70} reverse tone="red" />
 
       {/* core */}
       <motion.div
@@ -122,10 +164,10 @@ function ClientOrbit() {
         className="absolute left-1/2 top-1/2 flex h-[34%] w-[34%] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full bg-linear-to-br from-[#B31942] to-[#0A3161] text-center text-white shadow-2xl"
       >
         <span className="text-xl font-bold leading-none sm:text-3xl">
-          <CountUp value={CONTENT.stat.value} suffix={CONTENT.stat.suffix} />
+          <CountUp value={stat.value} suffix={stat.suffix} />
         </span>
         <span className="mt-1.5 px-2 text-[10px] font-semibold uppercase tracking-wider text-white/80 sm:text-xs">
-          {CONTENT.stat.label}
+          {stat.label}
         </span>
       </motion.div>
     </div>
@@ -135,8 +177,9 @@ function ClientOrbit() {
 /* ------------------------------------------------------------------ */
 /* Hero                                                                */
 /* ------------------------------------------------------------------ */
-export default function ClientsHero() {
+export default function ClientsHero({ content = null }) {
   const reduce = useReducedMotion();
+  const c = build(content);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -183,7 +226,7 @@ export default function ClientsHero() {
                   className="h-3.5 w-3.5 text-[#B31942] dark:text-[#ff8da0]"
                   aria-hidden="true"
                 />
-                {CONTENT.badge}
+                {c.badge}
               </motion.span>
 
               <motion.h1
@@ -192,20 +235,20 @@ export default function ClientsHero() {
                 transition={{ duration: 0.6, delay: 0.08 }}
                 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl dark:text-white"
               >
-                {CONTENT.titleTop}{' '}
+                {c.titleTop}{' '}
                 <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                  {CONTENT.titleAccent}
+                  {c.titleAccent}
                 </span>
               </motion.h1>
 
-              <motion.p
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.16 }}
                 className="mt-5 max-w-2xl text-base leading-relaxed text-slate-600 sm:text-lg dark:text-white/70"
               >
-                {CONTENT.text}
-              </motion.p>
+                <RichText html={c.text} />
+              </motion.div>
 
               <motion.div
                 initial={{ opacity: 0, y: 16 }}
@@ -214,10 +257,10 @@ export default function ClientsHero() {
                 className="mt-8 flex flex-wrap items-center gap-3"
               >
                 <Link
-                  href={CONTENT.primary.href}
+                  href={c.primary.href}
                   className="group inline-flex items-center gap-2 rounded-xl bg-[#0A3161] px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.03] hover:bg-[#0c3d78] dark:bg-white dark:text-[#0A1A4A] dark:hover:bg-white/90"
                 >
-                  {CONTENT.primary.label}
+                  {c.primary.label}
                   <motion.span
                     animate={reduce ? undefined : { x: [0, 5, 0] }}
                     transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
@@ -227,10 +270,10 @@ export default function ClientsHero() {
                   </motion.span>
                 </Link>
                 <Link
-                  href={CONTENT.secondary.href}
+                  href={c.secondary.href}
                   className="inline-flex items-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-medium text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 dark:border-white/25 dark:bg-white/5 dark:text-white dark:backdrop-blur dark:hover:border-white/50 dark:hover:bg-white/10"
                 >
-                  {CONTENT.secondary.label}
+                  {c.secondary.label}
                 </Link>
               </motion.div>
 
@@ -240,7 +283,7 @@ export default function ClientsHero() {
                 transition={{ delay: 0.45 }}
                 className="mt-8 flex flex-wrap gap-x-6 gap-y-3"
               >
-                {CONTENT.points.map((p) => (
+                {c.points.map((p) => (
                   <li
                     key={p}
                     className="flex items-center gap-2 text-sm font-medium text-slate-700 dark:text-white/80"
@@ -255,7 +298,7 @@ export default function ClientsHero() {
               </motion.ul>
             </div>
 
-            <ClientOrbit />
+            <ClientOrbit inner={c.inner} outer={c.outer} stat={c.stat} />
           </div>
         </div>
       </section>

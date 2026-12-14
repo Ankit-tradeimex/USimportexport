@@ -9,11 +9,7 @@ import { mediaUrl } from './media';
   (the home page then shows its built-in list).
   The quote and role come in the visitor's language; when that language has none, the English one is used.
 */
-export async function getHomeClients(locale = 'en') {
-  'use cache';
-  cacheTag('clients'); // the2 CMS refreshes this tag when a client is saved
-  cacheLife('max');
-
+async function readClients(locale, onlyHome) {
   const [rows] = await pool.query(
     `SELECT c.name, c.personName, m.url AS logoUrl,
             COALESCE(NULLIF(t.quote, ''), NULLIF(e.quote, '')) AS quote,
@@ -22,7 +18,7 @@ export async function getHomeClients(locale = 'en') {
        LEFT JOIN media m ON m.id = c.logoId AND m.deletedAt IS NULL
        LEFT JOIN client_texts t ON t.clientId = c.id AND t.locale = ?
        LEFT JOIN client_texts e ON e.clientId = c.id AND e.locale = 'en'
-      WHERE c.status = 'published' AND c.deletedAt IS NULL AND c.showOnHome = 1
+      WHERE c.status = 'published' AND c.deletedAt IS NULL ${onlyHome ? 'AND c.showOnHome = 1' : ''}
       ORDER BY c.sortOrder ASC, c.id ASC`,
     [locale],
   );
@@ -34,4 +30,22 @@ export async function getHomeClients(locale = 'en') {
     personName: r.personName ? String(r.personName) : '',
     personRole: r.personRole ? String(r.personRole) : '',
   }));
+}
+
+export async function getHomeClients(locale = 'en') {
+  'use cache';
+  cacheTag('clients'); // the CMS refreshes this tag when a client is saved
+  cacheLife('max');
+  return readClients(locale, true);
+}
+
+/*
+  Every published client of CMS -> Happy Clients, whether or not "Show on home" is on (the Clients page).
+  Same list, same order and the same logos: nothing is uploaded twice.
+*/
+export async function getAllClients(locale = 'en') {
+  'use cache';
+  cacheTag('clients');
+  cacheLife('max');
+  return readClients(locale, false);
 }

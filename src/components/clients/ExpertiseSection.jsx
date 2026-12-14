@@ -7,7 +7,7 @@ import { Bell, Check, ChevronRight } from 'lucide-react';
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
-const CONTENT = {
+const DEFAULTS = {
   pill: { label: 'Get Our Latest Updates', href: '/blogs' },
   title: 'Unmatched Expertise in',
   accent: 'US Trade Data',
@@ -63,12 +63,12 @@ function Word({ children, em, progress, start, end }) {
   );
 }
 
-function RevealParagraph() {
+function RevealParagraph({ parts }) {
   const reduce = useReducedMotion();
   const ref = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.85', 'end 0.5'] });
 
-  const words = PARAGRAPH.flatMap((seg) =>
+  const words = parts.flatMap((seg) =>
     seg.t
       .split(/\s+/)
       .filter(Boolean)
@@ -105,8 +105,50 @@ function RevealParagraph() {
 /* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
-export default function ExpertiseSection() {
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (text) => `<p>${text}</p>`; // built-in text shown the same way as editor text
+
+// the paragraph is plain text. Words between two ** ** are highlighted, for example: **clear, actionable insights**
+const toParts = (text) =>
+  String(text)
+    .split('**')
+    .map((t, i) => ({ t, em: i % 2 === 1 }))
+    .filter((part) => part.t !== '');
+
+const lines = (value, fallback) => {
+  const items = Array.isArray(value)
+    ? value.map((row) => row?.text).filter((t) => typeof t === 'string' && t.trim() !== '')
+    : [];
+  return items.length ? items : fallback;
+};
+
+export default function ExpertiseSection({ content = null }) {
   const reduce = useReducedMotion();
+  const x = content ?? {};
+  const c = {
+    pill: {
+      label: pick(x.pillLabel, DEFAULTS.pill.label),
+      href: pick(x.pillLink, DEFAULTS.pill.href),
+    },
+    title: pick(x.title, DEFAULTS.title),
+    accent: pick(x.accent, DEFAULTS.accent),
+  };
+  const parts =
+    typeof x.paragraph === 'string' && x.paragraph.trim() !== '' ? toParts(x.paragraph) : PARAGRAPH;
+  const groups = [
+    {
+      ...GROUPS[0],
+      title: pick(x.group1Title, GROUPS[0].title),
+      items: lines(x.group1Items, GROUPS[0].items),
+    },
+    {
+      ...GROUPS[1],
+      title: pick(x.group2Title, GROUPS[1].title),
+      items: lines(x.group2Items, GROUPS[1].items),
+    },
+  ];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -127,7 +169,7 @@ export default function ExpertiseSection() {
               transition={{ duration: 0.45 }}
             >
               <Link
-                href={CONTENT.pill.href}
+                href={c.pill.href}
                 className="group inline-flex items-center gap-3 rounded-full bg-[#0A3161]/10 py-1.5 pl-1.5 pr-4 text-sm font-semibold text-[#0A3161] transition hover:bg-[#0A3161]/15 dark:bg-[#4da3ff]/15 dark:text-[#7cc4ff] dark:hover:bg-[#4da3ff]/25"
               >
                 <span className="relative flex h-8 w-8 items-center justify-center rounded-full bg-[#0A3161] text-white">
@@ -136,7 +178,7 @@ export default function ExpertiseSection() {
                   )}
                   <Bell className="relative h-4 w-4" aria-hidden="true" />
                 </span>
-                {CONTENT.pill.label}
+                {c.pill.label}
                 <ChevronRight
                   className="h-4 w-4 transition-transform group-hover:translate-x-1"
                   aria-hidden="true"
@@ -151,9 +193,9 @@ export default function ExpertiseSection() {
               transition={{ duration: 0.55, delay: 0.08 }}
               className="mt-6 text-4xl font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl lg:text-6xl dark:text-white"
             >
-              {CONTENT.title}{' '}
+              {c.title}{' '}
               <span className="relative inline-block bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                {CONTENT.accent}
+                {c.accent}
                 <motion.span
                   initial={{ scaleX: 0 }}
                   whileInView={{ scaleX: 1 }}
@@ -168,12 +210,12 @@ export default function ExpertiseSection() {
 
           {/* scroll-reveal paragraph */}
           <div className="mt-14">
-            <RevealParagraph />
+            <RevealParagraph parts={parts} />
           </div>
 
           {/* groups */}
           <div className="mt-16 grid gap-6 lg:grid-cols-2">
-            {GROUPS.map((g, gi) => (
+            {groups.map((g, gi) => (
               <motion.div
                 key={g.title}
                 initial={{ opacity: 0, y: 28 }}
