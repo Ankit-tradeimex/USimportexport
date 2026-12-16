@@ -3,12 +3,32 @@ import Link from 'next/link';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { Search, Sparkles } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (t) => `<p>${t}</p>`;
 
 /* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
-export default function SearchLiveDataCta() {
+// content: the text of this box from the CMS (or null = the built-in text)
+export default function SearchLiveDataCta({ content = null }) {
   const reduce = useReducedMotion();
+  const x = content ?? {};
+  const c = {
+    heading: pick(x.heading, 'Prefer your own filters?'),
+    highlight: pick(x.highlight, 'Search manually.'),
+    text: pick(
+      x.text,
+      para(
+        'Choose import or export, search by product, HS code or company, and narrow it down by country and year. Full control, straight to live US shipment records.',
+      ),
+    ),
+    buttonLabel: pick(x.buttonLabel, 'Search Live Data'),
+    buttonLink: pick(x.buttonLink, '/search-live-data'),
+  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -30,22 +50,21 @@ export default function SearchLiveDataCta() {
                 transition={{ duration: 0.6, delay: 0.08 }}
                 className="mt-5 text-center text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl"
               >
-                Prefer your own filters?{' '}
+                {c.heading}{' '}
                 <span className="bg-linear-to-r from-[#7cc4ff] via-white to-[#ff8da0] bg-clip-text text-transparent">
-                  Search manually.
+                  {c.highlight}
                 </span>
               </motion.h2>
 
-              <motion.p
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.4 }}
                 transition={{ duration: 0.6, delay: 0.16 }}
                 className="mt-5 max-w-5xl text-center text-base leading-relaxed text-white/75"
               >
-                Choose import or export, search by product, HS code or company, and narrow it down
-                by country and year. Full control, straight to live US shipment records.
-              </motion.p>
+                <RichText html={c.text} />
+              </motion.div>
 
               {/* buttons */}
               <motion.div
@@ -56,14 +75,14 @@ export default function SearchLiveDataCta() {
                 className="mt-9 flex flex-wrap items-center justify-center gap-3"
               >
                 <Link
-                  href="/search-live-data"
+                  href={c.buttonLink}
                   className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#0A1A4A] shadow-[0_10px_40px_rgba(124,196,255,0.35)] transition hover:scale-[1.03]"
                 >
                   {!reduce && (
                     <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-[#4da3ff]/25 to-transparent transition-all duration-700 group-hover:left-full" />
                   )}
                   <Search className="h-4 w-4 text-[#B31942]" aria-hidden="true" />
-                  Search Live Data
+                  {c.buttonLabel}
                   <motion.span
                     animate={reduce ? undefined : { x: [0, 5, 0] }}
                     transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}

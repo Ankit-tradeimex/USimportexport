@@ -2,12 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MotionConfig, animate, motion, useInView, useReducedMotion } from 'framer-motion';
-import { Fuel, Medal, PieChart, Cog } from 'lucide-react';
-import { CA, CN, DE, IN, JP, MX, NL, GB, VN, KR } from 'country-flag-icons/react/3x2';
+import { Fuel, Globe2, Medal, PieChart, Cog } from 'lucide-react';
+import RichText from '@/components/common/RichText';
 
-// add more flags here if your data uses other country codes
-const FLAGS = { CA, CN, DE, IN, JP, MX, NL, GB, VN, KR };
-const ICONS = { rank: Medal, share: PieChart, product: Fuel, cog: Cog, flag: null }; // flag is handled separately
+// the flag itself (flagSvg) is made by the page view, so any country works
+const ICONS = { rank: Medal, share: PieChart, product: Fuel, cog: Cog };
 
 function CountUp({ to, decimals = 0, suffix = '' }) {
   const ref = useRef(null);
@@ -43,8 +42,8 @@ const pop = {
 };
 
 function StatCard({ card }) {
-  const Flag = card.icon === 'flag' ? FLAGS[card.flag] : null;
-  const Icon = ICONS[card.icon];
+  const flagSvg = card.icon === 'flag' ? card.flagSvg : null;
+  const Icon = ICONS[card.icon] || Globe2;
 
   return (
     <motion.div variants={pop} className="h-full">
@@ -54,8 +53,12 @@ function StatCard({ card }) {
         className="flex h-full flex-col items-center rounded-2xl border border-[#0A3161]/80 bg-white px-5 py-7 text-center shadow-[0_10px_40px_rgba(10,49,97,0.08)] transition-shadow hover:shadow-[0_16px_50px_rgba(10,49,97,0.16)] dark:border-white/10 dark:bg-transparent dark:bg-linear-to-br dark:from-white/[0.12] dark:to-white/[0.03] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] dark:backdrop-blur-xl dark:hover:border-white/25"
       >
         <div className="grid h-16 place-items-center text-[#0A3161] dark:text-[#4da3ff]">
-          {Flag ? (
-            <Flag className="h-11 w-16 overflow-hidden rounded-md shadow-md" aria-hidden="true" />
+          {flagSvg ? (
+            <span
+              className="block h-11 w-16 overflow-hidden rounded-md shadow-md"
+              aria-hidden="true"
+              dangerouslySetInnerHTML={{ __html: flagSvg }}
+            />
           ) : (
             <Icon className="h-14 w-14" strokeWidth={1.4} aria-hidden="true" />
           )}
@@ -102,14 +105,17 @@ export default function OverviewSection({ data }) {
                 {o.title}
               </h2>
               <div className="mt-2 h-1 w-14 rounded-full bg-linear-to-r from-[#B31942] to-[#0A3161] dark:from-[#ff4d6d] dark:to-[#4da3ff]" />
-              {o.paragraphs.map((p) => (
-                <p
-                  key={p.slice(0, 40)}
-                  className="mt-5 text-sm leading-relaxed text-neutral-600 dark:text-slate-400"
-                >
-                  {p}
-                </p>
-              ))}
+              <div className="mt-5 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
+                {o.html ? (
+                  <RichText html={o.html} />
+                ) : (
+                  o.paragraphs.map((p) => (
+                    <p key={p.slice(0, 40)} className="mb-5 last:mb-0">
+                      {p}
+                    </p>
+                  ))
+                )}
+              </div>
             </motion.div>
 
             {/* ---------- right: 2 x 2 stat cards ---------- */}
@@ -120,8 +126,8 @@ export default function OverviewSection({ data }) {
               viewport={{ once: true, amount: 0.15 }}
               className="grid grid-cols-1 gap-4 sm:grid-cols-2"
             >
-              {o.cards.map((c) => (
-                <StatCard key={c.text.slice(0, 30)} card={c} />
+              {o.cards.map((c, i) => (
+                <StatCard key={`${i}-${c.text.slice(0, 30)}`} card={c} />
               ))}
             </motion.div>
           </div>

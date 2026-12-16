@@ -1,13 +1,7 @@
 'use client';
 
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
-import { Anchor, Plane, Truck } from 'lucide-react';
-
-const TYPES = {
-  sea: { Icon: Anchor, label: 'Sea port' },
-  air: { Icon: Plane, label: 'Airport' },
-  land: { Icon: Truck, label: 'Land crossing' },
-};
+import { Anchor } from 'lucide-react';
 
 // import = red glow, export = blue glow (same as the rest of the site)
 const ACCENT = {
@@ -165,7 +159,7 @@ export default function TopPortsSection({ data }) {
           >
             {p.items.map((it, i) => {
               return (
-                <motion.li key={it.name} variants={card} className="h-full">
+                <motion.li key={`${it.name}-${i}`} variants={card} className="h-full">
                   <motion.div
                     whileHover={{ y: -6 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 20 }}
@@ -189,7 +183,7 @@ export default function TopPortsSection({ data }) {
                             className="h-full w-full bg-white object-contain p-1"
                           />
                         ) : (
-                          <T.Icon
+                          <Anchor
                             className="h-5 w-5 text-white"
                             strokeWidth={1.8}
                             aria-hidden="true"
@@ -202,7 +196,7 @@ export default function TopPortsSection({ data }) {
                     <p
                       className={`mt-auto pt-3 text-[11px] font-medium uppercase tracking-wider ${a.text}`}
                     >
-                      {it.amount ? it.amount + ' Billion Tons' : ``}
+                      {it.amount ? `${it.amount} ${p.amountUnit ?? 'Billion Tons'}`.trim() : ''}
                     </p>
                   </motion.div>
                 </motion.li>

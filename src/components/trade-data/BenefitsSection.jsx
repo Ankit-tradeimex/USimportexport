@@ -322,7 +322,7 @@ export default function BenefitsSection({ data }) {
                 {b.items.map((it, i) => {
                   const Icon = ICONS[it.icon] || BadgeCheck;
                   return (
-                    <motion.li key={it.text} variants={row}>
+                    <motion.li key={`${i}-${it.text}`} variants={row}>
                       <motion.div
                         whileHover={{ x: 6 }}
                         transition={{ type: 'spring', stiffness: 300, damping: 22 }}
@@ -362,6 +362,7 @@ export default function BenefitsSection({ data }) {
                   alt={b.title}
                   width={560}
                   height={520}
+                  unoptimized={!String(b.image).startsWith('/')} // a CMS picture is served as uploaded
                   className="mx-auto h-auto w-full max-w-[560px]"
                 />
               ) : (

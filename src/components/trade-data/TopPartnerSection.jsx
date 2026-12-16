@@ -2,25 +2,9 @@
 
 import { useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useScroll, useSpring } from 'framer-motion';
-import {
-  BR,
-  CA,
-  CN,
-  DE,
-  GB,
-  IE,
-  IN,
-  JP,
-  KR,
-  MX,
-  NL,
-  SG,
-  TW,
-  VN,
-} from 'country-flag-icons/react/3x2';
+import RichText from '@/components/common/RichText';
 
-// add more flags here if your data uses other country codes
-const FLAGS = { BR, CA, CN, DE, GB, IE, IN, JP, KR, MX, NL, SG, TW, VN };
+// flags are made by the page view (flagSvg), so any country works
 
 const ACCENT = {
   import: {
@@ -50,9 +34,11 @@ const ACCENT = {
 const fmt = (n) =>
   n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function Flag({ code, className }) {
-  const F = FLAGS[code];
-  return F ? <F className={className} aria-hidden="true" /> : null;
+function Flag({ svg, className }) {
+  if (!svg) return null;
+  return (
+    <span className={className} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svg }} />
+  );
 }
 
 export default function TopPartnersSection({ data }) {
@@ -99,16 +85,16 @@ export default function TopPartnersSection({ data }) {
                   {t.subtitle}
                 </h2>
                 <div className={`mt-4 h-1 w-16 rounded-full bg-linear-to-r ${a.bar}`} />
-                <p className="mt-5 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
-                  {t.intro}
-                </p>
+                <div className="mt-5 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
+                  {t.introHtml ? <RichText html={t.introHtml} /> : <p>{t.intro}</p>}
+                </div>
               </motion.div>
 
               {/* spotlight: follows the country in view / hovered */}
               <div className="mt-8 hidden lg:block">
                 <AnimatePresence mode="wait">
                   <motion.div
-                    key={cur.name}
+                    key={`${cur.name}-${active}`}
                     initial={{ opacity: 0, y: 16, scale: 0.98 }}
                     animate={{ opacity: 1, y: 0, scale: 1 }}
                     exit={{ opacity: 0, y: -12 }}
@@ -117,13 +103,13 @@ export default function TopPartnersSection({ data }) {
                   >
                     {/* big blurred flag as backdrop */}
                     <Flag
-                      code={cur.flag}
-                      className="pointer-events-none absolute -right-10 -top-10 h-44 w-auto rotate-6 opacity-[0.12] blur-[2px]"
+                      svg={cur.flagSvg}
+                      className="pointer-events-none absolute -right-10 -top-10 block aspect-[3/2] h-44 rotate-6 overflow-hidden opacity-[0.12] blur-[2px]"
                     />
                     <div className="relative flex items-center gap-4">
                       <Flag
-                        code={cur.flag}
-                        className="h-14 w-20 rounded-lg shadow-lg ring-1 ring-black/10"
+                        svg={cur.flagSvg}
+                        className="block h-14 w-20 overflow-hidden rounded-lg shadow-lg ring-1 ring-black/10"
                       />
                       <div>
                         <p
@@ -143,7 +129,7 @@ export default function TopPartnersSection({ data }) {
                           ${fmt(cur.value)}B
                         </p>
                         <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-slate-400">
-                          Trade value, 2025
+                          {t.valueLabel || 'Trade value, 2025'}
                         </p>
                       </div>
                       <div className={`rounded-2xl px-4 py-3 ${a.soft}`}>
@@ -151,7 +137,7 @@ export default function TopPartnersSection({ data }) {
                           {cur.pct}%
                         </p>
                         <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-slate-400">
-                          Share of total
+                          {t.shareLabel || 'Share of total'}
                         </p>
                       </div>
                     </div>
@@ -181,7 +167,7 @@ export default function TopPartnersSection({ data }) {
                   const on = active === i;
                   return (
                     <motion.li
-                      key={it.name}
+                      key={`${it.name}-${i}`}
                       onViewportEnter={() => setActive(i)}
                       viewport={{ margin: '-42% 0px -42% 0px' }}
                       onMouseEnter={() => setActive(i)}
@@ -197,7 +183,7 @@ export default function TopPartnersSection({ data }) {
                             : 'ring-neutral-200 dark:bg-slate-900 dark:ring-white/15'
                         }`}
                       >
-                        <Flag code={it.flag} className="h-full w-[150%] max-w-none object-cover" />
+                        <Flag svg={it.flagSvg} className="block h-full w-[150%] max-w-none" />
                       </motion.span>
 
                       <motion.div

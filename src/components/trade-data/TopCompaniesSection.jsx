@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { MotionConfig, animate, motion, useInView, useReducedMotion } from 'framer-motion';
-import { Crown } from 'lucide-react';
+import RichText from '@/components/common/RichText';
 
 const ACCENT = {
   import: {
@@ -26,7 +26,7 @@ const ACCENT = {
 };
 
 const initials = (name) =>
-  name
+  String(name ?? '')
     .replace(/[^\p{L}\s]/gu, '')
     .split(/\s+/)
     .filter(Boolean)
@@ -90,8 +90,9 @@ export default function TopCompaniesSection({ data }) {
   const a = ACCENT[data.type];
 
   const sorted = [...c.items].sort((x, y) => y.value - x.value);
-  const max = sorted[0].value;
+  const max = sorted[0]?.value || 1;
   const total = sorted.reduce((s, i) => s + i.value, 0);
+  if (sorted.length < 3) return null; // the podium needs three companies
   const [first, second, third, ...rest] = sorted;
 
   // desktop podium order: 2nd, 1st, 3rd
@@ -129,9 +130,9 @@ export default function TopCompaniesSection({ data }) {
               {c.subtitle}
             </h2>
             <div className={`mx-auto mt-4 h-1 w-20 rounded-full bg-linear-to-r ${a.grad}`} />
-            <p className="mt-5 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
-              {c.intro}
-            </p>
+            <div className="mt-5 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
+              {c.introHtml ? <RichText html={c.introHtml} /> : <p>{c.intro}</p>}
+            </div>
           </motion.div>
 
           {/* ---------- podium: top 3 ---------- */}
@@ -145,7 +146,11 @@ export default function TopCompaniesSection({ data }) {
             {podium.map(({ co, rank, order, lift }) => {
               const win = rank === 1;
               return (
-                <motion.div key={co.name} variants={rise} className={`${order} ${lift}`}>
+                <motion.div
+                  key={`${co.name}-${rank}`}
+                  variants={rise}
+                  className={`${order} ${lift}`}
+                >
                   <motion.div
                     whileHover={{ y: -6 }}
                     transition={{ type: 'spring', stiffness: 300, damping: 20 }}
@@ -208,7 +213,7 @@ export default function TopCompaniesSection({ data }) {
             className="mt-8 grid gap-3 lg:grid-cols-2"
           >
             {rest.map((co, i) => (
-              <motion.li key={co.name} variants={rise}>
+              <motion.li key={`${co.name}-${i}`} variants={rise}>
                 <motion.div
                   whileHover={{ x: 4 }}
                   transition={{ type: 'spring', stiffness: 300, damping: 22 }}
@@ -258,7 +263,7 @@ export default function TopCompaniesSection({ data }) {
               >
                 <div>
                   <p className="text-[11px] font-semibold uppercase tracking-widest text-white/80">
-                    Top 10 combined
+                    {c.totalLabel || 'Top 10 combined'}
                   </p>
                   <p className="mt-1 font-serif text-3xl font-bold leading-none">
                     <CountUp to={total} />{' '}
@@ -266,7 +271,8 @@ export default function TopCompaniesSection({ data }) {
                   </p>
                 </div>
                 <p className="max-w-[9rem] text-right text-xs leading-snug text-white/80">
-                  Shipment volume of the ten largest US importers in 2025
+                  {c.totalNote ??
+                    `Shipment volume of the ten largest US ${data.type === 'export' ? 'exporters' : 'importers'} in 2025`}
                 </p>
               </div>
             </motion.li>

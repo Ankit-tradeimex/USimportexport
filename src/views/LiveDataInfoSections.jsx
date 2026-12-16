@@ -14,6 +14,20 @@ import {
   Search,
   SlidersHorizontal,
 } from 'lucide-react';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+// a text box with one item per line becomes a list
+const lines = (value) =>
+  typeof value === 'string'
+    ? value
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+    : [];
+const para = (t) => `<p>${t}</p>`;
 
 const C = {
   hs: {
@@ -43,18 +57,30 @@ const fade = (delay = 0) => ({
   transition: { duration: 0.65, delay, ease: [0.22, 1, 0.36, 1] },
 });
 
-const DEMOS = [
+const DEFAULT_DEMOS = [
   { q: 'coffee', hs: '0901', desc: 'Coffee, whether or not roasted' },
   { q: 'frozen fish', hs: '0303', desc: 'Fish, frozen' },
   { q: 'smartphones', hs: '8517', desc: 'Telephone sets, including smartphones' },
 ];
 
-function HsDemo() {
+// The CMS keeps the demo searches as lines "product | HS code | description".
+function buildDemos(value) {
+  const list = lines(value)
+    .map((l) => {
+      const [q, hs = '', desc = ''] = l.split('|').map((p) => p.trim());
+      return { q, hs, desc };
+    })
+    .filter((d) => d.q && d.hs);
+  return list.length ? list : DEFAULT_DEMOS;
+}
+
+function HsDemo({ demos, c }) {
+  const DEMOS = demos;
   const reduce = useReducedMotion();
   const [i, setI] = useState(0);
   const [typed, setTyped] = useState(reduce ? DEMOS[0].q : '');
   const [found, setFound] = useState(reduce);
-  const d = DEMOS[i];
+  const d = DEMOS[i % DEMOS.length];
 
   useEffect(() => {
     if (reduce) return;
@@ -84,7 +110,7 @@ function HsDemo() {
       <div className="absolute -inset-4 rounded-full bg-[#4da3ff]/15 blur-3xl" />
       <div className="relative rounded-3xl border border-neutral-200 bg-white p-5 shadow-[0_24px_70px_rgba(20,20,60,0.12)] dark:border-white/10 dark:bg-transparent dark:bg-linear-to-br dark:from-white/[0.14] dark:to-white/[0.03] dark:shadow-[0_8px_50px_rgba(0,0,0,0.5)] dark:backdrop-blur-xl">
         <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500 dark:text-slate-400">
-          Live search toolbar
+          {c.toolbarLabel}
         </p>
         <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-white/10 dark:bg-white/5">
           <Search className="h-4 w-4 text-[#0A3161] dark:text-[#4da3ff]" aria-hidden="true" />
@@ -111,7 +137,7 @@ function HsDemo() {
                 </span>
                 <div>
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/70">
-                    HS code found
+                    {c.foundLabel}
                   </p>
                   <p className="text-sm font-medium">{d.desc}</p>
                 </div>
@@ -119,15 +145,23 @@ function HsDemo() {
             )}
           </AnimatePresence>
         </div>
-        <p className="text-xs text-neutral-500 dark:text-slate-400">
-          Then see the matching US trade data and shipping details.
-        </p>
+        <p className="text-xs text-neutral-500 dark:text-slate-400">{c.demoNote}</p>
       </div>
     </div>
   );
 }
 
-function HsIntro() {
+function HsIntro({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    title: pick(x.title, C.hs.title),
+    subtitle: pick(x.subtitle, C.hs.subtitle),
+    text: pick(x.text, para(C.hs.text)),
+    toolbarLabel: pick(x.toolbarLabel, 'Live search toolbar'),
+    foundLabel: pick(x.foundLabel, 'HS code found'),
+    demoNote: pick(x.demoNote, 'Then see the matching US trade data and shipping details.'),
+  };
+  const demos = buildDemos(x.demos);
   return (
     <section className="relative overflow-hidden bg-white py-16 dark:bg-slate-950 lg:py-24">
       <div className="pointer-events-none absolute inset-0 hidden dark:block">
@@ -140,18 +174,18 @@ function HsIntro() {
           className="relative border-l-4 border-l-transparent pl-6 [border-image:linear-gradient(to_bottom,#B31942,#0A3161)_1]"
         >
           <h2 className="font-serif text-3xl font-semibold leading-tight tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-            {C.hs.title}
+            {c.title}
             <span className="mx-2 font-light text-neutral-300 dark:text-slate-600">|</span>
             <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff5a73] dark:to-[#5dbaf6]">
-              {C.hs.subtitle}
+              {c.subtitle}
             </span>
           </h2>
-          <p className="mt-5 text-[15px] leading-relaxed text-neutral-600 dark:text-slate-400">
-            {C.hs.text}
-          </p>
+          <div className="mt-5 text-[15px] leading-relaxed text-neutral-600 dark:text-slate-400">
+            <RichText html={c.text} />
+          </div>
         </motion.div>
         <motion.div {...fade(0.15)}>
-          <HsDemo />
+          <HsDemo demos={demos} c={c} />
         </motion.div>
       </div>
     </section>
@@ -169,7 +203,7 @@ const BLIPS = [
   [190, 120],
 ];
 
-function Radar() {
+function Radar({ labels }) {
   const reduce = useReducedMotion();
   return (
     <div className="relative mx-auto aspect-square w-full max-w-[340px]">
@@ -213,9 +247,9 @@ function Radar() {
       />
       {/* floating labels */}
       {[
-        ['US shipments', 'left-0 top-[12%]'],
-        ['US maritime data', 'right-0 top-[40%]'],
-        ['Market trends', 'bottom-[6%] left-[8%]'],
+        [labels[0], 'left-0 top-[12%]'],
+        [labels[1], 'right-0 top-[40%]'],
+        [labels[2], 'bottom-[6%] left-[8%]'],
       ].map(([t, pos], i) => (
         <motion.span
           key={t}
@@ -230,7 +264,14 @@ function Radar() {
   );
 }
 
-function Navigate() {
+function Navigate({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    title: pick(x.title, C.navigate.title),
+    text: pick(x.text, para(C.navigate.text)),
+  };
+  const found = lines(x.radarLabels);
+  const labels = ['US shipments', 'US maritime data', 'Market trends'].map((d, i) => found[i] || d);
   return (
     <section className="px-4 py-8 lg:px-6">
       <motion.div
@@ -244,12 +285,14 @@ function Navigate() {
         <div className="relative grid items-center gap-10 px-6 py-12 sm:px-10 lg:grid-cols-[1.2fr_0.8fr] lg:px-14 lg:py-16">
           <div>
             <h2 className="font-serif text-3xl font-semibold leading-tight tracking-tight sm:text-4xl">
-              {C.navigate.title}
+              {c.title}
             </h2>
             <div className="mt-4 h-1 w-16 rounded-full bg-linear-to-r from-[#ff8da0] to-[#7cc4ff]" />
-            <p className="mt-6 text-[15px] leading-relaxed text-white/80">{C.navigate.text}</p>
+            <div className="mt-6 text-[15px] leading-relaxed text-white/80">
+              <RichText html={c.text} />
+            </div>
           </div>
-          <Radar />
+          <Radar labels={labels} />
         </div>
       </motion.div>
     </section>
@@ -339,7 +382,17 @@ const WHY_POINTS = [
   { Icon: Lightbulb, label: 'Capture new opportunities' },
 ];
 
-function Why() {
+function Why({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    title: pick(x.title, C.why.title),
+    text: pick(x.text, para(C.why.text)),
+    searchByLabel: pick(x.searchByLabel, 'Search live data by'),
+  };
+  const searchByLines = lines(x.searchBy);
+  const searchBy = searchByLines.length ? searchByLines : C.why.searchBy;
+  const pointLines = lines(x.points);
+  const points = WHY_POINTS.map((p, i) => ({ ...p, label: pointLines[i] || p.label }));
   return (
     <section className="px-4 py-8 lg:px-6">
       <motion.div
@@ -351,15 +404,15 @@ function Why() {
           <Sheets />
           <div>
             <h2 className="font-serif text-3xl font-semibold leading-tight tracking-tight text-[#0A3161] dark:text-white sm:text-4xl">
-              {C.why.title}
+              {c.title}
             </h2>
             <div className="mt-4 h-1 w-16 rounded-full bg-linear-to-r from-[#B31942] to-[#0A3161]" />
-            <p className="mt-6 text-[15px] leading-relaxed text-neutral-600 dark:text-slate-400">
-              {C.why.text}
-            </p>
+            <div className="mt-6 text-[15px] leading-relaxed text-neutral-600 dark:text-slate-400">
+              <RichText html={c.text} />
+            </div>
 
             <p className="mt-6 text-[11px] font-bold uppercase tracking-[0.16em] text-neutral-500 dark:text-slate-400">
-              Search live data by
+              {c.searchByLabel}
             </p>
             <motion.ul
               initial="hidden"
@@ -368,7 +421,7 @@ function Why() {
               variants={{ hidden: {}, show: { transition: { staggerChildren: 0.07 } } }}
               className="mt-2 flex flex-wrap gap-2"
             >
-              {C.why.searchBy.map((s) => (
+              {searchBy.map((s) => (
                 <motion.li
                   key={s}
                   variants={{ hidden: { opacity: 0, scale: 0.85 }, show: { opacity: 1, scale: 1 } }}
@@ -380,7 +433,7 @@ function Why() {
             </motion.ul>
 
             <ul className="mt-6 grid gap-3 sm:grid-cols-3">
-              {WHY_POINTS.map(({ Icon, label }) => (
+              {points.map(({ Icon, label }) => (
                 <li
                   key={label}
                   className="flex items-start gap-3 rounded-2xl bg-neutral-50 p-3 dark:bg-white/[0.06]"
@@ -411,7 +464,16 @@ const ONE_STOP = [
   { Icon: SlidersHorizontal, label: 'Customizable filters' },
 ];
 
-function OneStop() {
+function OneStop({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    badge: pick(x.badge, 'All in one place'),
+    accent: pick(x.accent, 'USImportdata:'),
+    title: pick(x.title, 'Your One-Stop Solution for Live US Shipment Data'),
+    text: pick(x.text, para(C.oneStop.text)),
+  };
+  const itemLines = lines(x.items);
+  const items = ONE_STOP.map((p, i) => ({ ...p, label: itemLines[i] || p.label }));
   return (
     <section className="relative overflow-hidden bg-white py-16 dark:bg-slate-950 lg:py-24">
       <div className="pointer-events-none absolute inset-0 hidden dark:block">
@@ -430,20 +492,20 @@ function OneStop() {
           <motion.div {...fade()}>
             <span className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#B31942] dark:text-[#ff8da0]">
               <Compass className="h-4 w-4" aria-hidden="true" />
-              All in one place
+              {c.badge}
             </span>
             <h2 className="mt-4 font-serif text-3xl font-semibold leading-tight tracking-tight text-neutral-950 dark:text-white sm:text-4xl lg:text-[2.6rem]">
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff5a73] dark:via-white dark:to-[#5dbaf6]">
-                USImportdata:
+                {c.accent}
               </span>{' '}
-              Your One-Stop Solution for Live US Shipment Data
+              {c.title}
             </h2>
           </motion.div>
 
           <motion.div {...fade(0.15)}>
-            <p className="text-[15px] leading-relaxed text-neutral-600 dark:text-slate-400">
-              {C.oneStop.text}
-            </p>
+            <div className="text-[15px] leading-relaxed text-neutral-600 dark:text-slate-400">
+              <RichText html={c.text} />
+            </div>
             <motion.ul
               initial="hidden"
               whileInView="show"
@@ -454,7 +516,7 @@ function OneStop() {
               }}
               className="mt-6 grid grid-cols-2 gap-3"
             >
-              {ONE_STOP.map(({ Icon, label }) => (
+              {items.map(({ Icon, label }) => (
                 <motion.li
                   key={label}
                   variants={{ hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0 } }}
@@ -484,13 +546,35 @@ function OneStop() {
   );
 }
 
-export default function LiveDataInfoSections() {
+// each block is its own CMS tab, so the Order tab can move or hide it
+export function HsIntroSection({ content = null }) {
   return (
     <MotionConfig reducedMotion="user">
-      <HsIntro />
-      <Navigate />
-      <Why />
-      <OneStop />
+      <HsIntro content={content} />
+    </MotionConfig>
+  );
+}
+
+export function NavigateSection({ content = null }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <Navigate content={content} />
+    </MotionConfig>
+  );
+}
+
+export function WhySection({ content = null }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <Why content={content} />
+    </MotionConfig>
+  );
+}
+
+export function OneStopSection({ content = null }) {
+  return (
+    <MotionConfig reducedMotion="user">
+      <OneStop content={content} />
     </MotionConfig>
   );
 }

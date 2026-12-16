@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { animate, motion, useInView, useReducedMotion } from 'framer-motion';
 import { ChevronRight, Home } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
+import RichText from '@/components/common/RichText';
 
 // Three.js needs the browser, so skip server rendering for the canvas.
 const TradeFlowGlobe = dynamic(() => import('./TradeFlowGlobe'), {
@@ -143,12 +144,16 @@ export default function TradeHero({ data }) {
               </span>
             </motion.h1>
 
-            <motion.p
+            <motion.div
               {...rise(0.2)}
               className="mt-6 max-w-lg text-sm leading-relaxed text-neutral-600 dark:text-slate-400"
             >
-              {data.description}
-            </motion.p>
+              {data.descriptionHtml ? (
+                <RichText html={data.descriptionHtml} />
+              ) : (
+                <p>{data.description}</p>
+              )}
+            </motion.div>
 
             <motion.div {...rise(0.28)} className="mt-8 flex flex-wrap items-center gap-3">
               <Link

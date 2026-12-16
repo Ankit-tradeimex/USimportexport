@@ -1,6 +1,12 @@
 'use client';
 import { MotionConfig, motion } from 'framer-motion';
 import { BarChart3, Handshake, PackageSearch, Sparkles, Ship, Store, Truck } from 'lucide-react';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (t) => `<p>${t}</p>`;
 
 const PEOPLE = [
   {
@@ -66,7 +72,28 @@ const TONES = {
   },
 };
 
-export default function AiSearchAudience() {
+// content: the text of this section from the CMS (or null = the built-in text)
+export default function AiSearchAudience({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    badge: pick(x.badge, 'Who it\u2019s for'),
+    heading: pick(x.heading, 'Built for anyone who works'),
+    highlight: pick(x.highlight, 'with US trade.'),
+    text: pick(
+      x.text,
+      para(
+        'You do not need to be a data expert. If you can describe what you are looking for, you can search it.',
+      ),
+    ),
+  };
+  // the six cards keep their icon, colour and size; the CMS changes their words
+  const people = PEOPLE.map((p, i) => ({
+    ...p,
+    title: pick(x.cards?.[i]?.title, p.title),
+    text: pick(x.cards?.[i]?.text, p.text),
+    ask: pick(x.cards?.[i]?.ask, p.ask),
+  }));
+
   return (
     <MotionConfig reducedMotion="user">
       <section className="px-4 py-16 sm:py-20">
@@ -81,23 +108,22 @@ export default function AiSearchAudience() {
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0A3161] dark:border-white/10 dark:bg-white/5 dark:text-[#7cc4ff]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Who it&apos;s for
+              {c.badge}
             </span>
             <h2 className="mt-5 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-              Built for anyone who works{' '}
+              {c.heading}{' '}
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                with US trade.
+                {c.highlight}
               </span>
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-white/70">
-              You do not need to be a data expert. If you can describe what you are looking for, you
-              can search it.
-            </p>
+            <div className="mt-4 text-base leading-relaxed text-slate-600 dark:text-white/70">
+              <RichText html={c.text} />
+            </div>
           </motion.div>
 
           {/* bento grid */}
           <div className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {PEOPLE.map(({ Icon, title, text, ask, span, tone }, i) => {
+            {people.map(({ Icon, title, text, ask, span, tone }, i) => {
               const t = TONES[tone];
               return (
                 <motion.article

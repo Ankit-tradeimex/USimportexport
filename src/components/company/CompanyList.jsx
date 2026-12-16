@@ -5,6 +5,7 @@ import { ArrowUpRight, Lock, SearchX, X } from 'lucide-react';
 import { US } from 'country-flag-icons/react/3x2';
 import { DASHBOARD } from '@/lib/dashboard';
 import { companyPath } from '@/lib/dataSlug';
+import { openEnquiry } from '@/lib/openEnquiry';
 
 const fmt = (n) => Number(n).toLocaleString('en-US');
 
@@ -85,17 +86,20 @@ function LockedPager({ shown, total, pages }) {
             ) : (
               <a
                 key={n}
-                href={DASHBOARD.signup}
+                type="button"
+                onClick={openEnquiry}
                 title="Sign up to see more"
-                className="flex h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:border-[#B31942]/40 hover:text-[#B31942] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
+                className="flex cursor-pointer h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:border-[#B31942]/40 hover:text-[#B31942] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
               >
                 {n}
               </a>
             ),
           )}
           <a
-            href={DASHBOARD.signup}
-            className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:border-[#B31942]/40 hover:text-[#B31942] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
+            type="button"
+            onClick={openEnquiry}
+            title="Sign up to see more"
+            className="flex cursor-pointer h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:border-[#B31942]/40 hover:text-[#B31942] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
           >
             Next <Lock className="h-3 w-3" aria-hidden="true" />
           </a>

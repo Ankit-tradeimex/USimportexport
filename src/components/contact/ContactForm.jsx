@@ -28,8 +28,8 @@ export default function ContactForm({ theme = 'auto' }) {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
-        form.reset();
-        setStatus('done');
+        window.location.assign('/thankyou');
+        return;
       } else {
         setErrors(data.errors ?? {});
         setMessage(data.error ?? 'Something went wrong. Please try again.');

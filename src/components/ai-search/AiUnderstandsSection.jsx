@@ -11,6 +11,12 @@ import {
   Package,
   Sparkles,
 } from 'lucide-react';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (t) => `<p>${t}</p>`;
 
 /* Each kind = one thing the AI can pick out of a sentence. */
 const KINDS = {
@@ -66,7 +72,7 @@ const KINDS = {
 };
 
 /* Sentences split into pieces. Pieces with a `k` are picked up by the AI. */
-const EXAMPLES = [
+const DEFAULT_EXAMPLES = [
   {
     id: 'a',
     parts: [
@@ -121,10 +127,55 @@ const EXAMPLES = [
 
 const plain = (parts) => parts.map((p) => p.t).join('');
 
-export default function AiUnderstandsSection() {
+// The CMS keeps a sentence as text with the picked-up words marked like {fish:product}.
+// Kinds: type, product, hs, country, year, company, port.
+function parseSentence(sentence) {
+  const parts = [];
+  let last = 0;
+  for (const m of String(sentence).matchAll(/\{([^{}:]+):(\w+)\}/g)) {
+    if (m.index > last) parts.push({ t: sentence.slice(last, m.index) });
+    parts.push(KINDS[m[2]] ? { t: m[1], k: m[2] } : { t: m[1] });
+    last = m.index + m[0].length;
+  }
+  if (last < sentence.length) parts.push({ t: sentence.slice(last) });
+  return parts;
+}
+
+function buildExamples(items) {
+  if (!Array.isArray(items) || items.length === 0) return DEFAULT_EXAMPLES;
+  const list = items
+    .map((e, i) => ({ id: `e${i}`, parts: parseSentence(String(e?.sentence ?? '').trim()) }))
+    .filter((e) => e.parts.length > 0);
+  return list.length ? list : DEFAULT_EXAMPLES;
+}
+
+// content: the text of this section from the CMS (or null = the built-in text)
+export default function AiUnderstandsSection({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    badge: pick(x.badge, 'What the AI understands'),
+    heading: pick(x.heading, 'It reads your sentence'),
+    highlight: pick(x.highlight, 'like a trade analyst.'),
+    text: pick(
+      x.text,
+      para(
+        'From one plain sentence it picks out the product, the countries, the direction of trade, the time period and more, then turns them into filters.',
+      ),
+    ),
+    exampleLabel: pick(x.exampleLabel, 'Example'),
+    filtersLabel: pick(x.filtersLabel, 'Filters set'),
+  };
+  // the seven kinds keep their order, icon and colour; the CMS changes their name and hint
+  const kinds = Object.fromEntries(
+    Object.entries(KINDS).map(([k, v], i) => [
+      k,
+      { ...v, label: pick(x.kinds?.[i]?.label, v.label), hint: pick(x.kinds?.[i]?.hint, v.hint) },
+    ]),
+  );
+  const EXAMPLES = buildExamples(x.examples);
   const [active, setActive] = useState(0);
   const [focus, setFocus] = useState(null);
-  const ex = EXAMPLES[active];
+  const ex = EXAMPLES[active % EXAMPLES.length];
   const found = [...new Set(ex.parts.filter((p) => p.k).map((p) => p.k))];
 
   return (
@@ -141,18 +192,17 @@ export default function AiUnderstandsSection() {
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0A3161] dark:border-white/10 dark:bg-white/5 dark:text-[#7cc4ff]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              What the AI understands
+              {c.badge}
             </span>
             <h2 className="mt-5 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-              It reads your sentence{' '}
+              {c.heading}{' '}
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                like a trade analyst.
+                {c.highlight}
               </span>
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-white/70">
-              From one plain sentence it picks out the product, the countries, the direction of
-              trade, the time period and more, then turns them into filters.
-            </p>
+            <div className="mt-4 text-base leading-relaxed text-slate-600 dark:text-white/70">
+              <RichText html={c.text} />
+            </div>
           </motion.div>
 
           {/* annotated sentence */}
@@ -185,7 +235,7 @@ export default function AiUnderstandsSection() {
                       : 'border border-slate-200 text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:text-white/70 dark:hover:bg-white/10'
                   }`}
                 >
-                  Example {i + 1}
+                  {c.exampleLabel} {i + 1}
                 </button>
               ))}
             </div>
@@ -210,11 +260,11 @@ export default function AiUnderstandsSection() {
                       transition={{ delay: focus ? 0 : 0.15 + i * 0.07 }}
                       onMouseEnter={() => setFocus(p.k)}
                       onMouseLeave={() => setFocus(null)}
-                      className={`relative mx-0.5 inline-block cursor-default rounded-lg px-2 ring-1 ${KINDS[p.k].chip}`}
+                      className={`relative mx-0.5 inline-block cursor-default rounded-lg px-2 ring-1 ${kinds[p.k].chip}`}
                     >
                       {p.t}
                       <span className="absolute -top-3.5 left-1/2 hidden -translate-x-1/2 whitespace-nowrap text-[10px] font-semibold uppercase leading-none tracking-wider opacity-90 sm:block">
-                        {KINDS[p.k].label}
+                        {kinds[p.k].label}
                       </span>
                     </motion.span>
                   ) : (
@@ -227,15 +277,15 @@ export default function AiUnderstandsSection() {
             {/* found filters */}
             <div className="mt-9 flex flex-wrap items-center justify-center gap-2">
               <span className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50">
-                Filters set
+                {c.filtersLabel}
               </span>
               {found.map((k) => (
                 <span
                   key={k}
-                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 ${KINDS[k].chip}`}
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ring-1 ${kinds[k].chip}`}
                 >
-                  <span className={`h-1.5 w-1.5 rounded-full ${KINDS[k].dot}`} />
-                  {KINDS[k].label}
+                  <span className={`h-1.5 w-1.5 rounded-full ${kinds[k].dot}`} />
+                  {kinds[k].label}
                 </span>
               ))}
             </div>
@@ -243,7 +293,7 @@ export default function AiUnderstandsSection() {
 
           {/* what it can pick up */}
           <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {Object.entries(KINDS).map(([k, { Icon, label, hint, chip }], i) => {
+            {Object.entries(kinds).map(([k, { Icon, label, hint, chip }], i) => {
               const hit = found.includes(k);
               return (
                 <motion.div

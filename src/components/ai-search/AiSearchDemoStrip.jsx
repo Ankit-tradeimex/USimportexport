@@ -12,9 +12,23 @@ import {
   TableProperties,
   TextCursorInput,
 } from 'lucide-react';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+// a text box with one item per line becomes a list
+const lines = (value) =>
+  typeof value === 'string'
+    ? value
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+    : [];
+const para = (t) => `<p>${t}</p>`;
 
 // Example requests. Records are fictional examples, shown only to illustrate the result.
-const EXAMPLES = [
+const DEFAULT_EXAMPLES = [
   {
     lang: 'English',
     text: 'Show me fish export data of Maldives with HS code',
@@ -73,6 +87,31 @@ const EXAMPLES = [
     ],
   },
 ];
+
+// The CMS keeps chips as lines "Key: Value" and rows as lines "import | Product | Route | HS code".
+function buildExamples(items) {
+  if (!Array.isArray(items) || items.length === 0) return DEFAULT_EXAMPLES;
+  const list = items
+    .map((e) => {
+      const chips = lines(e?.chips).map((l) => {
+        const i = l.indexOf(':');
+        return i === -1 ? ['', l] : [l.slice(0, i).trim(), l.slice(i + 1).trim()];
+      });
+      const rows = lines(e?.rows).map((l) => {
+        const [type, product = '', route = '', hs = ''] = l.split('|').map((p) => p.trim());
+        return { type: type === 'export' ? 'export' : 'import', product, route, hs };
+      });
+      return {
+        lang: String(e?.lang ?? '').trim(),
+        text: String(e?.text ?? '').trim(),
+        translated: String(e?.translated ?? '').trim() || null,
+        chips,
+        rows,
+      };
+    })
+    .filter((e) => e.lang && e.text);
+  return list.length ? list : DEFAULT_EXAMPLES;
+}
 
 const T = {
   import: {
@@ -144,8 +183,28 @@ function Step({ n, Icon, title, on, children }) {
   );
 }
 
-export default function AiSearchDemoStrip() {
+// content: the text of this section from the CMS (or null = the built-in text)
+export default function AiSearchDemoStrip({ content = null }) {
   const reduce = useReducedMotion();
+  const x = content ?? {};
+  const c = {
+    badge: pick(x.badge, 'See it in action'),
+    heading: pick(x.heading, 'From one sentence to'),
+    highlight: pick(x.highlight, 'shipment records'),
+    text: pick(
+      x.text,
+      para(
+        'Watch how a plain request, in any language, becomes the right filters and matching US trade data.',
+      ),
+    ),
+    step1Title: pick(x.step1Title, 'You type'),
+    step1Note: pick(x.step1Note, 'No dropdowns. Just write what you need.'),
+    step2Title: pick(x.step2Title, 'AI understands'),
+    step2Note: pick(x.step2Note, 'Product, country, HS code and year are filled in for you.'),
+    step3Title: pick(x.step3Title, 'You get records'),
+    step3Note: pick(x.step3Note, 'Example records, shown for illustration.'),
+  };
+  const EXAMPLES = buildExamples(x.examples);
   const wrapRef = useRef(null);
   const inView = useInView(wrapRef, { amount: 0.3 });
 
@@ -153,7 +212,7 @@ export default function AiSearchDemoStrip() {
   const [typed, setTyped] = useState(reduce ? EXAMPLES[0].text : '');
   // 0 typing, 1 thinking, 2 understood, 3 results
   const [phase, setPhase] = useState(reduce ? 3 : 0);
-  const ex = EXAMPLES[idx];
+  const ex = EXAMPLES[idx % EXAMPLES.length];
 
   useEffect(() => {
     if (reduce || !inView) return;
@@ -201,18 +260,17 @@ export default function AiSearchDemoStrip() {
                 className="h-3.5 w-3.5 text-[#B31942] dark:text-[#ff8da0]"
                 aria-hidden="true"
               />
-              See it in action
+              {c.badge}
             </span>
             <h2 className="mt-5 font-serif text-3xl font-semibold leading-tight tracking-tight text-neutral-950 dark:text-white sm:text-4xl">
-              From one sentence to{' '}
+              {c.heading}{' '}
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff5a73] dark:to-[#5dbaf6]">
-                shipment records
+                {c.highlight}
               </span>
             </h2>
-            <p className="mt-4 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
-              Watch how a plain request, in any language, becomes the right filters and matching US
-              trade data.
-            </p>
+            <div className="mt-4 text-sm leading-relaxed text-neutral-600 dark:text-slate-400">
+              <RichText html={c.text} />
+            </div>
           </motion.div>
 
           {/* language tabs */}
@@ -248,7 +306,7 @@ export default function AiSearchDemoStrip() {
             className="mt-8 grid items-stretch gap-0 lg:grid-cols-[1fr_auto_1fr_auto_1fr]"
           >
             {/* 1: type */}
-            <Step n={1} Icon={TextCursorInput} title="You type" on={phase === 0}>
+            <Step n={1} Icon={TextCursorInput} title={c.step1Title} on={phase === 0}>
               <div className="flex min-h-[84px] items-start gap-3 rounded-2xl border border-neutral-200 bg-neutral-50 px-4 py-3 dark:border-white/10 dark:bg-white/5">
                 <Sparkles
                   className="mt-0.5 h-4 w-4 shrink-0 text-[#0A3161] dark:text-[#4da3ff]"
@@ -262,7 +320,7 @@ export default function AiSearchDemoStrip() {
                 </p>
               </div>
               <p className="mt-auto pt-4 text-xs text-neutral-500 dark:text-slate-400">
-                No dropdowns. Just write what you need.
+                {c.step1Note}
               </p>
             </Step>
 
@@ -270,7 +328,7 @@ export default function AiSearchDemoStrip() {
             <Connector active={phase >= 1} vertical />
 
             {/* 2: understand */}
-            <Step n={2} Icon={Languages} title="AI understands" on={phase === 1 || phase === 2}>
+            <Step n={2} Icon={Languages} title={c.step2Title} on={phase === 1 || phase === 2}>
               <div className="min-h-[150px]">
                 <AnimatePresence mode="wait">
                   {phase === 1 && (
@@ -323,7 +381,7 @@ export default function AiSearchDemoStrip() {
                 </AnimatePresence>
               </div>
               <p className="mt-auto pt-4 text-xs text-neutral-500 dark:text-slate-400">
-                Product, country, HS code and year are filled in for you.
+                {c.step2Note}
               </p>
             </Step>
 
@@ -331,7 +389,7 @@ export default function AiSearchDemoStrip() {
             <Connector active={phase >= 3} vertical />
 
             {/* 3: results */}
-            <Step n={3} Icon={TableProperties} title="You get records" on={phase === 3}>
+            <Step n={3} Icon={TableProperties} title={c.step3Title} on={phase === 3}>
               <ul className="min-h-[150px] space-y-2">
                 {phase >= 3 &&
                   ex.rows.map((r, i) => {
@@ -367,7 +425,7 @@ export default function AiSearchDemoStrip() {
                   })}
               </ul>
               <p className="mt-auto pt-4 text-xs text-neutral-500 dark:text-slate-400">
-                Example records, shown for illustration.
+                {c.step3Note}
               </p>
             </Step>
           </motion.div>

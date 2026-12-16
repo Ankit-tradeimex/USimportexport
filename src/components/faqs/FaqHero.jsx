@@ -15,10 +15,12 @@ import {
   Phone,
   Search,
 } from 'lucide-react';
+import RichText from '@/components/common/RichText';
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
 /* ------------------------------------------------------------------ */
+// built-in words: used until the CMS has its own, or when the CMS database is down
 const CONTENT = {
   titleTop: 'We have',
   titleAccent: 'answers',
@@ -43,10 +45,12 @@ const NODES = [
 ];
 const R = 38;
 
+const pick = (value, fallback) => (typeof value === 'string' && value.trim() ? value : fallback);
+
 /* ------------------------------------------------------------------ */
 /* Right visual: support orb                                           */
 /* ------------------------------------------------------------------ */
-function SupportOrb() {
+function SupportOrb({ labels }) {
   const reduce = useReducedMotion();
 
   return (
@@ -146,7 +150,7 @@ function SupportOrb() {
                 <Icon className="h-6 w-6 sm:h-7 sm:w-7" aria-hidden="true" />
               </span>
               <span className="rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 shadow-sm dark:border-white/10 dark:bg-white/10 dark:text-white/80 dark:backdrop-blur">
-                {label}
+                {pick(labels?.[i]?.label, label)}
               </span>
             </motion.div>
           </motion.div>
@@ -167,7 +171,14 @@ function SupportOrb() {
  *  - onSearch(q)   : if given, a search box is shown and calls this as the user types.
  * If neither email nor phone is passed, a single "Contact us" button links to /contact-us.
  */
-export default function FaqHero({ email, phone, onSelect, onSearch }) {
+export default function FaqHero({ content = null, email, phone, onSelect, onSearch }) {
+  const c = content ?? {};
+  const titleTop = pick(c.titleTop, CONTENT.titleTop);
+  const titleAccent = pick(c.titleAccent, CONTENT.titleAccent);
+  const titleBottom = pick(c.titleBottom, CONTENT.titleBottom);
+  const buttonLabel = pick(c.buttonLabel, 'Contact us');
+  const buttonLink = pick(c.buttonLink, '/contact-us');
+
   return (
     <MotionConfig reducedMotion="user">
       <section className="relative overflow-hidden px-4 pb-16 pt-8 sm:pb-24">
@@ -195,7 +206,7 @@ export default function FaqHero({ email, phone, onSelect, onSearch }) {
                 <ChevronRight className="h-3.5 w-3.5" />
               </li>
               <li aria-current="page" className="font-semibold text-slate-900 dark:text-white">
-                FAQs
+                {pick(c.crumb, 'FAQs')}
               </li>
             </ol>
           </nav>
@@ -209,21 +220,21 @@ export default function FaqHero({ email, phone, onSelect, onSearch }) {
                 transition={{ duration: 0.6 }}
                 className="text-4xl font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-5xl dark:text-white"
               >
-                {CONTENT.titleTop}{' '}
+                {titleTop}{' '}
                 <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                  {CONTENT.titleAccent}
+                  {titleAccent}
                 </span>{' '}
-                {CONTENT.titleBottom}
+                {titleBottom}
               </motion.h1>
 
-              <motion.p
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.6, delay: 0.12 }}
                 className="mt-5 max-w-xl text-base leading-relaxed text-slate-600 dark:text-white/70"
               >
-                {CONTENT.text}
-              </motion.p>
+                {c.text ? <RichText html={c.text} /> : <p>{CONTENT.text}</p>}
+              </motion.div>
 
               {/* contact buttons */}
               <motion.div
@@ -255,11 +266,11 @@ export default function FaqHero({ email, phone, onSelect, onSearch }) {
                   </>
                 ) : (
                   <Link
-                    href="/contact-us"
+                    href={buttonLink}
                     className="inline-flex items-center gap-2 rounded-xl bg-[#0A3161] px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.03] hover:bg-[#0c3d78] dark:bg-white dark:text-[#0A1A4A] dark:hover:bg-white/90"
                   >
                     <Mail className="h-4 w-4" aria-hidden="true" />
-                    Contact us
+                    {buttonLabel}
                   </Link>
                 )}
               </motion.div>
@@ -293,7 +304,8 @@ export default function FaqHero({ email, phone, onSelect, onSearch }) {
                 transition={{ delay: 0.38 }}
                 className="mt-7 flex flex-wrap gap-2.5"
               >
-                {CATEGORIES.map(({ id, label, Icon }) => {
+                {CATEGORIES.map(({ id, label: builtIn, Icon }, i) => {
+                  const label = pick(c.chips?.[i]?.label, builtIn);
                   const cls =
                     'inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:-translate-y-0.5 hover:border-[#B31942]/40 hover:text-[#B31942] hover:shadow-md dark:border-white/10 dark:bg-white/5 dark:text-white/80 dark:backdrop-blur dark:hover:border-[#ff8da0]/50 dark:hover:text-[#ff8da0]';
                   const inner = (
@@ -315,7 +327,7 @@ export default function FaqHero({ email, phone, onSelect, onSearch }) {
               </motion.div>
             </div>
 
-            <SupportOrb />
+            <SupportOrb labels={c.orb} />
           </div>
         </div>
       </section>

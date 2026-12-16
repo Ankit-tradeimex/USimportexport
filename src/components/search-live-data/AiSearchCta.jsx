@@ -3,6 +3,12 @@ import Link from 'next/link';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { Languages, MessageSquareText, Sparkles, Zap } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (t) => `<p>${t}</p>`;
 
 const POINTS = [
   {
@@ -25,8 +31,22 @@ const POINTS = [
 /* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
-export default function AiSearchCta() {
+// content: the text of this box from the CMS (or null = the built-in text)
+export default function AiSearchCta({ content = null }) {
   const reduce = useReducedMotion();
+  const x = content ?? {};
+  const c = {
+    heading: pick(x.heading, 'Skip the filters.'),
+    highlight: pick(x.highlight, 'Just ask.'),
+    text: pick(
+      x.text,
+      para(
+        'Type what you want to know, like \u201cfish export data of Maldives with HS code\u201d, and our AI finds the matching US import and export records. No dropdowns, no long forms, and it works in your language.',
+      ),
+    ),
+    buttonLabel: pick(x.buttonLabel, 'Try AI Search'),
+    buttonLink: pick(x.buttonLink, '/ai-search'),
+  };
 
   return (
     <MotionConfig reducedMotion="user">
@@ -49,23 +69,21 @@ export default function AiSearchCta() {
                 transition={{ duration: 0.6, delay: 0.08 }}
                 className="mt-5 text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl text-center"
               >
-                Skip the filters.{' '}
+                {c.heading}{' '}
                 <span className="bg-linear-to-r from-[#ff8da0] via-white to-[#7cc4ff] bg-clip-text text-transparent">
-                  Just ask.
+                  {c.highlight}
                 </span>
               </motion.h2>
 
-              <motion.p
+              <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.4 }}
                 transition={{ duration: 0.6, delay: 0.16 }}
                 className="mt-5 max-w-5xl text-base leading-relaxed text-white/75 text-center"
               >
-                Type what you want to know, like “fish export data of Maldives with HS code”, and
-                our AI finds the matching US import and export records. No dropdowns, no long forms,
-                and it works in your language.
-              </motion.p>
+                <RichText html={c.text} />
+              </motion.div>
 
               {/* buttons */}
               <motion.div
@@ -76,14 +94,14 @@ export default function AiSearchCta() {
                 className="mt-9 flex flex-wrap items-center gap-3"
               >
                 <Link
-                  href="/ai-search"
+                  href={c.buttonLink}
                   className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#0A1A4A] shadow-[0_10px_40px_rgba(124,196,255,0.35)] transition hover:scale-[1.03]"
                 >
                   {!reduce && (
                     <span className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/2 -skew-x-12 bg-linear-to-r from-transparent via-[#4da3ff]/25 to-transparent transition-all duration-700 group-hover:left-full" />
                   )}
                   <Sparkles className="h-4 w-4 text-[#B31942]" aria-hidden="true" />
-                  Try AI Search
+                  {c.buttonLabel}
                   <motion.span
                     animate={reduce ? undefined : { x: [0, 5, 0] }}
                     transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}

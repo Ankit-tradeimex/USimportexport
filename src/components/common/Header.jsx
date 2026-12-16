@@ -192,15 +192,11 @@ function Logo({ settings }) {
       <img
         src={light}
         alt={alt}
-        className={`h-[55px] w-auto max-w-[180px] object-contain ${different ? 'dark:hidden' : ''}`}
+        className={`h-[70px] w-[180px] object-contain ${different ? 'dark:hidden' : ''}`}
       />
       {different && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={dark}
-          alt={alt}
-          className="hidden h-[55px] w-auto max-w-[180px] object-contain dark:block"
-        />
+        <img src={dark} alt={alt} className="hidden h-[70px] w-[180px] object-contain dark:block" />
       )}
     </>
   );

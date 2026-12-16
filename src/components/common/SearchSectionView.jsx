@@ -83,7 +83,7 @@ export default function SearchSectionView({ onSearch, examples = null }) {
   const [product, setProduct] = useState('');
   const [hs, setHs] = useState('');
   const [error, setError] = useState('');
-
+  const [checking, setChecking] = useState(false);
   const changeHs = (value) => {
     setHs(value.replace(/\D/g, '').slice(0, 10));
     if (error) setError('');
@@ -94,7 +94,7 @@ export default function SearchSectionView({ onSearch, examples = null }) {
     if (error) setError('');
   };
 
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
 
     const cleanProduct = product.trim();
@@ -117,8 +117,27 @@ export default function SearchSectionView({ onSearch, examples = null }) {
 
     if (onSearch) {
       onSearch(query);
-    } else {
+      return;
+    }
+
+    // ask first: a page is only opened when there is data. Otherwise the message is shown here.
+    setChecking(true);
+    try {
+      const res = await fetch(`/api/search-check?${new URLSearchParams(query)}`);
+      const result = await res.json();
+      if (!res.ok) {
+        setError(result.error ?? 'Search is not available right now. Please try again.');
+        return;
+      }
+      if (!result.found) {
+        setError(result.message);
+        return;
+      }
       router.push(searchUrl(query));
+    } catch {
+      setError('Network error. Please check your connection and try again.');
+    } finally {
+      setChecking(false);
     }
   };
 
@@ -207,9 +226,10 @@ export default function SearchSectionView({ onSearch, examples = null }) {
 
             <button
               type="submit"
+              disabled={checking}
               className="inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-xl bg-[#1a1a3a] px-7 text-sm font-medium text-white transition hover:bg-[#2a2a55] focus:outline-none focus:ring-4 focus:ring-[#5DBAF6]/40 dark:bg-emerald-500 dark:hover:bg-emerald-400 dark:focus:ring-emerald-400/30"
             >
-              Search
+              {checking ? 'Checking…' : 'Search'}
               <span aria-hidden="true">→</span>
             </button>
           </div>

@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { MotionConfig, motion } from 'framer-motion';
 import { ChevronRight, Database, Home, MapPin } from 'lucide-react';
 import { US } from 'country-flag-icons/react/3x2';
-import { DASHBOARD } from '@/lib/dashboard';
+import { openEnquiry } from '@/lib/openEnquiry';
 
 const initials = (name) =>
   name
@@ -102,13 +102,14 @@ export default function CompanyProfileHero({ name, address, roleLabel, crumbs })
                 </div>
               </div>
 
-              <a
-                href={DASHBOARD.signup}
-                className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#B31942] to-[#0A3161] px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.03]"
+              <button
+                onClick={openEnquiry}
+                type="button"
+                className="inline-flex cursor-pointer shrink-0 items-center justify-center gap-2 rounded-xl bg-linear-to-r from-[#B31942] to-[#0A3161] px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.03]"
               >
                 <Database className="h-4 w-4" aria-hidden="true" />
                 View Shipment Database
-              </a>
+              </button>
             </div>
           </motion.div>
         </div>

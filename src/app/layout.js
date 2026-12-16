@@ -6,7 +6,11 @@ import Header from '@/components/common/Header';
 import Footer from '@/components/common/Footer';
 import { getNavigation } from '@/lib/cms/navigation';
 import { getSettings } from '@/lib/cms/settings';
+import { getSchemas } from '@/lib/cms/schema';
+import SchemaMarkup from '@/components/common/SchemaMarkup';
+import { Suspense } from 'react';
 import { SITE_URL } from '@/lib/cms/metadata';
+import EnquiryDialog from '@/components/contact/EnquiryDialog';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -81,18 +85,23 @@ function Analytics({ id }) {
 }
 
 export default async function RootLayout({ children }) {
-  const [nav, settings] = await Promise.all([
+  const [nav, settings, schemas] = await Promise.all([
     safe(() => getNavigation(LOCALE), {}),
     safe(() => getSettings(LOCALE), {}),
+    safe(() => getSchemas(), []),
   ]);
 
   return (
     <html data-scroll-behavior="smooth" lang={LOCALE} suppressHydrationWarning>
       <body className={`${inter.variable} ${plusJakarta.variable}`}>
         <Analytics id={settings.analyticsId} />
+        <Suspense fallback={null}>
+          <SchemaMarkup items={schemas} />
+        </Suspense>
         <ThemeProvider>
           <Header nav={nav.header ?? []} settings={settings} />
           {children}
+          <EnquiryDialog />
           <Footer nav={nav} settings={settings} />
         </ThemeProvider>
       </body>

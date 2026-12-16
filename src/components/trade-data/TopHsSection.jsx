@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
+import RichText from '@/components/common/RichText';
 
 // Section band colors: same as your current site (red for import, navy for export).
 const BAND = {
@@ -28,7 +29,7 @@ const GAP = 3;
 const fmt = (n) =>
   n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function Donut({ items, active, setActive, totalPct, totalLabel, accent }) {
+function Donut({ items, active, setActive, totalPct, totalLabel, accent, count }) {
   let cum = 0;
   const current = active != null ? items[active] : null;
 
@@ -55,7 +56,7 @@ function Donut({ items, active, setActive, totalPct, totalLabel, accent }) {
           const on = active === i;
           return (
             <motion.circle
-              key={it.hs}
+              key={`${it.hs}-${i}`}
               cx="100"
               cy="100"
               r={R}
@@ -91,7 +92,7 @@ function Donut({ items, active, setActive, totalPct, totalLabel, accent }) {
           {current ? `${current.pct}%` : `${totalPct.toFixed(1)}%`}
         </motion.span>
         <span className={`mt-2 text-[11px] font-medium leading-tight ${accent}`}>
-          {current ? current.name : `Top 10 ${totalLabel}`}
+          {current ? current.name : `Top ${count} ${totalLabel}`}
         </span>
       </div>
     </div>
@@ -136,7 +137,9 @@ export default function TopHsSection({ data }) {
               <span className="mx-3 hidden font-light text-white/40 sm:inline">|</span>
               <span className="block sm:inline">{t.subtitle}</span>
             </h2>
-            <p className="mt-6 text-[15px] leading-relaxed text-white/80">{t.intro}</p>
+            <div className="mt-6 text-[15px] leading-relaxed text-white/80">
+              {t.introHtml ? <RichText html={t.introHtml} /> : <p>{t.intro}</p>}
+            </div>
           </motion.div>
 
           <div className="mt-12 grid items-start gap-8 lg:grid-cols-2">
@@ -150,7 +153,7 @@ export default function TopHsSection({ data }) {
             >
               {t.items.map((it, i) => (
                 <motion.li
-                  key={it.hs}
+                  key={`${it.hs}-${i}`}
                   variants={{
                     hidden: { opacity: 0, x: -24 },
                     show: { opacity: 1, x: 0, transition: { duration: 0.5, ease: 'easeOut' } },
@@ -217,16 +220,21 @@ export default function TopHsSection({ data }) {
                 setActive={setActive}
                 totalPct={totalPct}
                 totalLabel={t.totalLabel}
+                count={t.items.length}
                 accent={b.accent}
               />
               <div className="mt-6 grid grid-cols-2 gap-3 text-center">
                 <div className="rounded-2xl bg-white/10 px-3 py-3">
                   <p className="font-serif text-xl font-bold">${fmt(totalValue)}B</p>
-                  <p className={`mt-0.5 text-[11px] ${b.accent}`}>Top 10 total value</p>
+                  <p className={`mt-0.5 text-[11px] ${b.accent}`}>
+                    {t.totalValueLabel || 'Top 10 total value'}
+                  </p>
                 </div>
                 <div className="rounded-2xl bg-white/10 px-3 py-3">
                   <p className="font-serif text-xl font-bold">{totalPct.toFixed(1)}%</p>
-                  <p className={`mt-0.5 text-[11px] ${b.accent}`}>Combined share</p>
+                  <p className={`mt-0.5 text-[11px] ${b.accent}`}>
+                    {t.shareLabel || 'Combined share'}
+                  </p>
                 </div>
               </div>
             </motion.div>

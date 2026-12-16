@@ -13,9 +13,23 @@ import {
   ScanSearch,
 } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+// a text box with one item per line becomes a list
+const lines = (value) =>
+  typeof value === 'string'
+    ? value
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+    : [];
+const para = (t) => `<p>${t}</p>`;
 
 // Fictional example shipments for the animated "live feed" card (not real records).
-const FEED = [
+const DEFAULT_FEED = [
   {
     type: 'import',
     product: 'Coffee, not roasted',
@@ -61,13 +75,24 @@ const TYPE = {
 
 const VISIBLE = 4;
 
-function LiveFeed() {
+// The CMS keeps the example records as lines "import | Product | HS code | Route | TEU".
+function buildFeed(value) {
+  const list = lines(value)
+    .map((l) => {
+      const [type, product = '', hs = '', route = '', teu = ''] = l.split('|').map((p) => p.trim());
+      return { type: type === 'export' ? 'export' : 'import', product, hs, route, teu: teu || '0' };
+    })
+    .filter((r) => r.product);
+  return list.length >= VISIBLE ? list : DEFAULT_FEED;
+}
+
+function LiveFeed({ feed, title, note, placeholder }) {
   const reduce = useReducedMotion();
 
   const nextId = useRef(VISIBLE + 1);
 
   const [items, setItems] = useState(() =>
-    FEED.slice(0, VISIBLE).map((item, index) => ({
+    feed.slice(0, VISIBLE).map((item, index) => ({
       ...item,
       id: index + 1,
     })),
@@ -80,7 +105,7 @@ function LiveFeed() {
       const id = nextId.current++;
 
       const record = {
-        ...FEED[(id - (VISIBLE + 1)) % FEED.length],
+        ...feed[(id - (VISIBLE + 1)) % feed.length],
         id,
       };
 
@@ -88,7 +113,7 @@ function LiveFeed() {
     }, 2600);
 
     return () => clearInterval(interval);
-  }, [reduce]);
+  }, [reduce, feed]);
 
   return (
     <div className="relative mx-auto w-full max-w-[520px]">
@@ -106,10 +131,10 @@ function LiveFeed() {
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
               <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
             </span>
-            Live shipment feed
+            {title}
           </p>
 
-          <span className="text-[11px] text-neutral-400 dark:text-slate-500">example records</span>
+          <span className="text-[11px] text-neutral-400 dark:text-slate-500">{note}</span>
         </div>
 
         <ul className="h-[320px] space-y-2.5 overflow-hidden p-4">
@@ -169,7 +194,7 @@ function LiveFeed() {
         <div className="border-t border-neutral-100 px-4 py-3 dark:border-white/10">
           <div className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-400 dark:border-white/10 dark:bg-white/5 dark:text-slate-500">
             <ScanSearch className="h-4 w-4" aria-hidden="true" />
-            Search by product, HS code or company…
+            {placeholder}
           </div>
         </div>
       </motion.div>
@@ -182,7 +207,40 @@ const rise = (delay = 0) => ({
   transition: { duration: 0.55, delay, ease: 'easeOut' },
 });
 
-export default function LiveDataHero() {
+const DEFAULT_HIGHLIGHTS = [
+  { Icon: Clock, label: 'Updated regularly' },
+  { Icon: Layers, label: 'Import & export' },
+  { Icon: ScanSearch, label: 'HS-code level' },
+];
+
+// content: the Search Live Data hero text from the CMS (or null = the built-in text)
+export default function LiveDataHero({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    crumb: pick(x.crumb, 'Search Live Data'),
+    badge: pick(x.badge, 'Live U.S. Trade Data'),
+    titleTop: pick(x.titleTop, 'Search'),
+    titleAccent: pick(x.titleAccent, 'Live US Data'),
+    subLine: pick(x.subLine, 'Imports and exports, shipment by shipment.'),
+    text: pick(
+      x.text,
+      para(
+        'Look up US import and export records by product, HS code or company. Track what is moving through US ports, find verified buyers and suppliers, and watch your competitors, all from one search.',
+      ),
+    ),
+    primaryLabel: pick(x.primaryLabel, 'Start Searching'),
+    secondaryLabel: pick(x.secondaryLabel, 'View Sample Data'),
+    secondaryLink: pick(x.secondaryLink, '/data-sample'),
+    feedTitle: pick(x.feedTitle, 'Live shipment feed'),
+    feedNote: pick(x.feedNote, 'example records'),
+    feedPlaceholder: pick(x.feedPlaceholder, 'Search by product, HS code or company…'),
+  };
+  const highlights = DEFAULT_HIGHLIGHTS.map((h, i) => ({
+    ...h,
+    label: pick(x.highlights?.[i]?.label, h.label),
+  }));
+  const feed = buildFeed(x.feed);
+
   return (
     <MotionConfig reducedMotion="user">
       <section className="relative overflow-hidden bg-white dark:bg-slate-950">
@@ -216,7 +274,7 @@ export default function LiveDataHero() {
                 aria-hidden="true"
               />
               <li aria-current="page" className="font-semibold text-neutral-900 dark:text-white">
-                Search Live Data
+                {c.crumb}
               </li>
             </ol>
           </motion.nav>
@@ -232,46 +290,44 @@ export default function LiveDataHero() {
                   <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                   <span className="relative inline-flex h-1.5 w-1.5 rounded-full bg-emerald-500" />
                 </span>
-                Live U.S. Trade Data
+                {c.badge}
               </motion.span>
 
               <motion.h1
                 {...rise(0.12)}
                 className="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight text-neutral-950 dark:text-white sm:text-6xl lg:text-6xl"
               >
-                Search{' '}
+                {c.titleTop}{' '}
                 <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff5a73] dark:via-white dark:to-[#5dbaf6]">
-                  Live US Data
+                  {c.titleAccent}
                 </span>
                 <span className="mt-3 block text-2xl font-medium tracking-tight text-neutral-500 dark:text-slate-400 sm:text-3xl">
-                  Imports and exports, shipment by shipment.
+                  {c.subLine}
                 </span>
               </motion.h1>
 
-              <motion.p
+              <motion.div
                 {...rise(0.2)}
                 className="mt-6 max-w-lg text-sm leading-relaxed text-neutral-600 dark:text-slate-400"
               >
-                Look up US import and export records by product, HS code or company. Track what is
-                moving through US ports, find verified buyers and suppliers, and watch your
-                competitors, all from one search.
-              </motion.p>
+                <RichText html={c.text} />
+              </motion.div>
 
               <motion.div {...rise(0.28)} className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   href="#search"
                   className="inline-flex items-center gap-2 rounded-lg gradient px-5 py-3 text-sm font-medium text-white transition hover:bg-[#2a2a55] dark:shadow-[0_10px_30px_rgba(77,163,255,0.35)] dark:hover:brightness-110"
                 >
-                  Start Searching
+                  {c.primaryLabel}
                   <span className="text-lg">
                     <HiArrowLongRight />
                   </span>
                 </Link>
                 <Link
-                  href="/data-sample"
+                  href={c.secondaryLink}
                   className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-5 py-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-50 dark:border-white/15 dark:bg-white/5 dark:text-white dark:backdrop-blur dark:hover:border-white/30 dark:hover:bg-white/10"
                 >
-                  View Sample Data
+                  {c.secondaryLabel}
                   <span className="text-lg">
                     <HiArrowLongRight />
                   </span>
@@ -283,11 +339,7 @@ export default function LiveDataHero() {
                 {...rise(0.36)}
                 className="mt-10 grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-3"
               >
-                {[
-                  { Icon: Clock, label: 'Updated regularly' },
-                  { Icon: Layers, label: 'Import & export' },
-                  { Icon: ScanSearch, label: 'HS-code level' },
-                ].map(({ Icon, label }) => (
+                {highlights.map(({ Icon, label }) => (
                   <li
                     key={label}
                     className="flex items-center gap-2.5 rounded-2xl border border-neutral-200 bg-white px-3 py-2.5 text-xs font-medium text-neutral-700 shadow-[0_8px_30px_rgba(20,20,60,0.05)] dark:border-white/10 dark:bg-transparent dark:bg-linear-to-br dark:from-white/[0.12] dark:to-white/[0.03] dark:text-slate-200 dark:backdrop-blur-xl"
@@ -308,7 +360,12 @@ export default function LiveDataHero() {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
             >
-              <LiveFeed />
+              <LiveFeed
+                feed={feed}
+                title={c.feedTitle}
+                note={c.feedNote}
+                placeholder={c.feedPlaceholder}
+              />
             </motion.div>
           </div>
         </div>

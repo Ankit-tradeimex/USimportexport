@@ -14,6 +14,12 @@ import {
   TrendingUp,
   Zap,
 } from 'lucide-react';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (t) => `<p>${t}</p>`;
 
 const benefits = [
   {
@@ -67,8 +73,35 @@ const fadeUp = {
   visible: { opacity: 1, y: 0 },
 };
 
-export default function LiveSearchBenefits() {
-  const [query, setQuery] = useState('cotton export');
+// content: the text of this section from the CMS (or null = the built-in text)
+export default function LiveSearchBenefits({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    badge: pick(x.badge, 'Live Search Feature'),
+    heading: pick(x.heading, 'Benefits of Using the Live Search Feature of'),
+    highlight: pick(x.highlight, 'USImportdata'),
+    text: pick(
+      x.text,
+      para(
+        'Get instant, accurate and actionable trade data \u2014 faster than ever. Discover opportunities and make informed business decisions.',
+      ),
+    ),
+    previewTitle: pick(x.previewTitle, 'Trade Analytics Preview'),
+    previewBadge: pick(x.previewBadge, 'Illustrative data'),
+    valueLabel: pick(x.valueLabel, 'Sample export value'),
+    value: pick(x.value, '$12.8B'),
+    growth: pick(x.growth, '8.5% growth'),
+    destLabel: pick(x.destLabel, 'Sample destination'),
+    dest: pick(x.dest, 'Bangladesh'),
+    shipLabel: pick(x.shipLabel, 'Sample shipments'),
+    ships: pick(x.ships, '2.1M'),
+  };
+  // the four cards keep their icon and colour; the CMS changes their words
+  const items = benefits.map((b, i) => ({
+    ...b,
+    title: pick(x.benefits?.[i]?.title, b.title),
+    description: pick(x.benefits?.[i]?.description, b.description),
+  }));
 
   return (
     <section
@@ -93,20 +126,19 @@ export default function LiveSearchBenefits() {
         >
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-[#B31942]/10 bg-[#B31942]/5 px-4 py-2 text-xs font-semibold uppercase tracking-[0.16em] text-[#B31942] dark:border-rose-400/20 dark:bg-rose-400/10 dark:text-rose-300">
             <Search className="h-4 w-4" />
-            Live Search Feature
+            {c.badge}
           </div>
 
           <h2 className="text-3xl font-semibold leading-tight tracking-tight text-[#0A3161] dark:text-white sm:text-4xl lg:text-5xl">
-            Benefits of Using the Live Search Feature of{' '}
+            {c.heading}{' '}
             <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff5a73] dark:to-[#4da3ff]">
-              USImportdata
+              {c.highlight}
             </span>
           </h2>
 
-          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-400 sm:text-lg">
-            Get instant, accurate and actionable trade data — faster than ever. Discover
-            opportunities and make informed business decisions.
-          </p>
+          <div className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-400 sm:text-lg">
+            <RichText html={c.text} />
+          </div>
         </motion.div>
 
         {/* Main content */}
@@ -125,24 +157,24 @@ export default function LiveSearchBenefits() {
                 <div className="flex items-center gap-2">
                   <BarChart3 className="h-5 w-5 text-[#0A3161] dark:text-sky-400" />
                   <span className="text-sm font-semibold text-slate-800 dark:text-white">
-                    Trade Analytics Preview
+                    {c.previewTitle}
                   </span>
                 </div>
 
                 <span className="rounded-full bg-sky-50 px-3 py-1 text-[10px] font-semibold text-sky-700 dark:bg-sky-400/10 dark:text-sky-300">
-                  Illustrative data
+                  {c.previewBadge}
                 </span>
               </div>
 
               <div className="grid grid-cols-2 gap-4 p-5">
                 <div>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">Sample export value</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">{c.valueLabel}</p>
                   <p className="mt-2 text-3xl font-bold tracking-tight text-[#0A3161] dark:text-white">
-                    $12.8B
+                    {c.value}
                   </p>
                   <p className="mt-1 flex items-center gap-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
                     <TrendingUp className="h-3.5 w-3.5" />
-                    8.5% growth
+                    {c.growth}
                   </p>
                 </div>
 
@@ -183,22 +215,18 @@ export default function LiveSearchBenefits() {
                 <div className="flex items-center gap-3 p-4">
                   <Globe2 className="h-7 w-7 text-[#4DA3FF]" />
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Sample destination
-                    </p>
-                    <p className="text-sm font-semibold text-slate-800 dark:text-white">
-                      Bangladesh
-                    </p>
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{c.destLabel}</p>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-white">{c.dest}</p>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 border-l border-slate-100 p-4 dark:border-white/10">
                   <Ship className="h-7 w-7 text-[#B31942]" />
                   <div>
-                    <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                      Sample shipments
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400">{c.shipLabel}</p>
+                    <p className="text-sm font-semibold text-slate-800 dark:text-white">
+                      {c.ships}
                     </p>
-                    <p className="text-sm font-semibold text-slate-800 dark:text-white">2.1M</p>
                   </div>
                 </div>
               </div>
@@ -207,7 +235,7 @@ export default function LiveSearchBenefits() {
 
           {/* Right: Benefit cards */}
           <div className="grid gap-4 sm:grid-cols-2">
-            {benefits.map((benefit, index) => {
+            {items.map((benefit, index) => {
               const Icon = benefit.icon;
 
               return (

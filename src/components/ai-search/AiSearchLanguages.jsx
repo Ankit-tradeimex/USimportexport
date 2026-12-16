@@ -2,9 +2,15 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Languages, Sparkles } from 'lucide-react';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (t) => `<p>${t}</p>`;
 
 /* Example questions in each language and the filters the AI would set. */
-const LANGS = [
+const DEFAULT_LANGS = [
   {
     id: 'en',
     name: 'English',
@@ -64,7 +70,7 @@ const LANGS = [
   },
 ];
 
-const MORE = [
+const DEFAULT_MORE = [
   'Japanese',
   'Korean',
   'Turkish',
@@ -77,8 +83,50 @@ const MORE = [
   'Vietnamese',
 ];
 
-export default function AiSearchLanguages() {
+// the CMS keeps each language as plain fields; this turns them into the shape the section uses
+function buildLangs(items) {
+  if (!Array.isArray(items) || items.length === 0) return DEFAULT_LANGS;
+  const list = items
+    .map((l, i) => ({
+      id: String(l?.code ?? '').trim() || `l${i}`,
+      name: String(l?.name ?? '').trim(),
+      native: String(l?.native ?? '').trim() || String(l?.name ?? '').trim(),
+      q: String(l?.question ?? '').trim(),
+      filters: {
+        Type: l?.filterType === 'Import' ? 'Import' : 'Export',
+        Product: String(l?.product ?? '').trim(),
+        Country: String(l?.country ?? '').trim(),
+        Extra: String(l?.extra ?? '').trim(),
+      },
+      rtl: l?.rtl === 'yes',
+    }))
+    .filter((l) => l.name && l.q);
+  return list.length ? list : DEFAULT_LANGS;
+}
+
+// content: the text of this section from the CMS (or null = the built-in text)
+export default function AiSearchLanguages({ content = null }) {
   const reduce = useReducedMotion();
+  const x = content ?? {};
+  const c = {
+    badge: pick(x.badge, 'Works in your language'),
+    heading: pick(x.heading, 'Ask in the language'),
+    highlight: pick(x.highlight, 'you think in.'),
+    text: pick(
+      x.text,
+      para(
+        'You do not need to translate your question first. Write it in your own language and the AI works out the product, the country and whether you mean imports or exports, then sets the filters for you.',
+      ),
+    ),
+    moreLine: pick(
+      x.moreLine,
+      `And more, including ${DEFAULT_MORE.slice(0, 6).join(', ')} and others.`,
+    ),
+    youType: pick(x.youType, 'You type'),
+    understands: pick(x.understands, 'AI understands'),
+    filtersLabel: pick(x.filtersLabel, 'Filters it sets'),
+  };
+  const LANGS = buildLangs(x.languages);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -88,7 +136,7 @@ export default function AiSearchLanguages() {
     return () => clearInterval(t);
   }, [reduce, paused]);
 
-  const cur = LANGS[active];
+  const cur = LANGS[active % LANGS.length];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -104,19 +152,17 @@ export default function AiSearchLanguages() {
             >
               <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0A3161] dark:border-white/10 dark:bg-white/5 dark:text-[#7cc4ff]">
                 <Languages className="h-3.5 w-3.5" aria-hidden="true" />
-                Works in your language
+                {c.badge}
               </span>
               <h2 className="mt-5 text-3xl font-semibold leading-[1.1] tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-                Ask in the language{' '}
+                {c.heading}{' '}
                 <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                  you think in.
+                  {c.highlight}
                 </span>
               </h2>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 dark:text-white/70">
-                You do not need to translate your question first. Write it in your own language and
-                the AI works out the product, the country and whether you mean imports or exports,
-                then sets the filters for you.
-              </p>
+              <div className="mt-4 max-w-xl text-base leading-relaxed text-slate-600 dark:text-white/70">
+                <RichText html={c.text} />
+              </div>
 
               {/* language chips */}
               <div className="mt-7 flex flex-wrap gap-2" role="tablist" aria-label="Languages">
@@ -151,9 +197,7 @@ export default function AiSearchLanguages() {
                 })}
               </div>
 
-              <p className="mt-6 text-sm text-slate-500 dark:text-white/55">
-                And more, including {MORE.slice(0, 6).join(', ')} and others.
-              </p>
+              <p className="mt-6 text-sm text-slate-500 dark:text-white/55">{c.moreLine}</p>
             </motion.div>
 
             {/* ---------- right: translation spotlight ---------- */}
@@ -179,7 +223,7 @@ export default function AiSearchLanguages() {
                   >
                     {/* what the user types */}
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50">
-                      You type · {cur.name}
+                      {c.youType} · {cur.name}
                     </p>
                     <div className="mt-2 rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4 dark:border-white/10 dark:bg-white/5">
                       <p
@@ -196,7 +240,7 @@ export default function AiSearchLanguages() {
                       <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
                       <span className="flex items-center gap-1.5 text-xs font-semibold">
                         <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-                        AI understands
+                        {c.understands}
                         <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                       </span>
                       <span className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
@@ -204,7 +248,7 @@ export default function AiSearchLanguages() {
 
                     {/* filters it sets */}
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-white/50">
-                      Filters it sets
+                      {c.filtersLabel}
                     </p>
                     <div className="mt-2 grid grid-cols-2 gap-3">
                       {Object.entries(cur.filters).map(([k, v], i) => (

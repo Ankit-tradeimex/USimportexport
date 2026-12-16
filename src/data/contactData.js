@@ -10,13 +10,7 @@ export const CONTACT = {
 };
 
 // options for the "Data type" dropdown (edit freely)
-export const DATA_TYPES = [
-  'US Import Data',
-  'US Export Data',
-  'Import & Export Data',
-  'HS Code Data',
-  'Other',
-];
+export const DATA_TYPES = ['US Import Data', 'US Export Data', 'Import & Export Data'];
 
 // dial codes for the phone field (India is selected by default). `iso` picks the flag in components/contact/countries.js
 export const DIAL_CODES = [

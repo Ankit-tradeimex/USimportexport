@@ -17,6 +17,7 @@ import { getSimilarCompanies } from '@/data/companySample';
 import { getCompanyProfile } from '@/data/companyProfileSample';
 import { TEASER_ROWS } from '@/data/tradeDataSample';
 import { buildProfileFaqs, buildProfileMeta, roleWords } from '@/data/companyProfileText';
+import { openEnquiry } from '@/lib/openEnquiry';
 
 const SITE_URL = 'https://usimportdata.com';
 
@@ -144,6 +145,8 @@ async function CompanyProfileContent({ params }) {
           <div className="relative mt-7">
             <a
               href={DASHBOARD.signup}
+              target="_blank"
+              rel="noopener noreferrer"
               className="inline-block rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#0A1A4A] shadow-lg transition hover:scale-[1.03]"
             >
               Get more shipment data

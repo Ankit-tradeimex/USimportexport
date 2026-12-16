@@ -4,6 +4,12 @@ import Link from 'next/link';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { ChevronRight, Globe2, Home, SlidersHorizontal, Sparkles, Zap } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+const para = (t) => `<p>${t}</p>`;
 
 const ORBIT = [
   { text: 'fish export', lang: 'EN', color: 'from-[#0A3161] to-[#4da3ff]' },
@@ -19,13 +25,15 @@ const TRUST = [
   { Icon: Zap, label: 'Instant records' },
 ];
 
+const DEFAULT_CHIPS = ['US Export', 'Fish', 'Maldives', 'HS Code'];
+
 const rise = (delay = 0) => ({
   initial: { opacity: 0, y: 18 },
   animate: { opacity: 1, y: 0 },
   transition: { duration: 0.55, delay, ease: 'easeOut' },
 });
 
-function Orb() {
+function Orb({ orbit, understoodTitle, chips }) {
   const reduce = useReducedMotion();
   const R = 41; // orbit radius in % of the box
 
@@ -45,8 +53,8 @@ function Orb() {
         animate={reduce ? undefined : { rotate: 360 }}
         transition={{ duration: 50, repeat: Infinity, ease: 'linear' }}
       >
-        {ORBIT.map((b, i) => {
-          const a = (i / ORBIT.length) * Math.PI * 2 - Math.PI / 2;
+        {orbit.map((b, i) => {
+          const a = (i / orbit.length) * Math.PI * 2 - Math.PI / 2;
           return (
             <div
               key={b.text}
@@ -109,10 +117,10 @@ function Orb() {
           className="rounded-2xl border border-neutral-200 bg-white/95 p-3.5 shadow-[0_16px_60px_rgba(20,20,60,0.16)] backdrop-blur-xl dark:border-white/10 dark:bg-transparent dark:bg-linear-to-br dark:from-white/[0.16] dark:to-white/[0.04] dark:shadow-[0_8px_40px_rgba(0,0,0,0.5)]"
         >
           <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.16em] text-neutral-500 dark:text-slate-400">
-            AI understood
+            {understoodTitle}
           </p>
           <div className="flex flex-wrap gap-1.5">
-            {['US Export', 'Fish', 'Maldives', 'HS Code'].map((c) => (
+            {chips.map((c) => (
               <span
                 key={c}
                 className="rounded-full border border-[#0A3161]/20 bg-[#0A3161]/5 px-2.5 py-0.5 text-[11px] font-medium text-[#0A3161] dark:border-[#4da3ff]/30 dark:bg-[#4da3ff]/10 dark:text-sky-200"
@@ -127,7 +135,40 @@ function Orb() {
   );
 }
 
-export default function AiSearchHero() {
+// content: the AI Search hero text from the CMS (or null = the built-in text)
+export default function AiSearchHero({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    crumb: pick(x.crumb, 'AI Search'),
+    badge: pick(x.badge, 'AI-powered US trade search'),
+    titleTop: pick(x.titleTop, 'Search US trade data by'),
+    titleAccent: pick(x.titleAccent, 'just asking'),
+    text: pick(
+      x.text,
+      para(
+        'No forms and no long filters. Describe the US import or export data you want, in any language, and our AI sets the filters and finds the matching shipment records for you.',
+      ),
+    ),
+    primaryLabel: pick(x.primaryLabel, 'Try AI Search'),
+    secondaryLabel: pick(x.secondaryLabel, 'Search manually'),
+    secondaryLink: pick(x.secondaryLink, '/search-live-data'),
+    understoodTitle: pick(x.understoodTitle, 'AI understood'),
+  };
+  const trust = TRUST.map((t, i) => ({ ...t, label: pick(x.trust?.[i]?.label, t.label) }));
+  const orbit = ORBIT.map((o, i) => ({
+    ...o,
+    text: pick(x.orbit?.[i]?.text, o.text),
+    lang: pick(x.orbit?.[i]?.lang, o.lang),
+  }));
+  const chipLines =
+    typeof x.chips === 'string'
+      ? x.chips
+          .split('\n')
+          .map((l) => l.trim())
+          .filter(Boolean)
+      : [];
+  const chips = chipLines.length ? chipLines : DEFAULT_CHIPS;
+
   return (
     <MotionConfig reducedMotion="user">
       <section className="relative overflow-hidden bg-white dark:bg-slate-950">
@@ -163,7 +204,7 @@ export default function AiSearchHero() {
                 aria-hidden="true"
               />
               <li aria-current="page" className="font-semibold text-neutral-900 dark:text-white">
-                AI Search
+                {c.crumb}
               </li>
             </ol>
           </motion.nav>
@@ -179,43 +220,41 @@ export default function AiSearchHero() {
                   className="h-3.5 w-3.5 text-[#B31942] dark:text-[#ff8da0]"
                   aria-hidden="true"
                 />
-                AI-powered US trade search
+                {c.badge}
               </motion.span>
 
               <motion.h1
                 {...rise(0.12)}
                 className="mt-6 text-5xl font-semibold leading-[1.05] tracking-tight text-neutral-950 dark:text-white sm:text-6xl"
               >
-                Search US trade data by{' '}
+                {c.titleTop}{' '}
                 <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff5a73] dark:via-white dark:to-[#5dbaf6]">
-                  just asking
+                  {c.titleAccent}
                 </span>
               </motion.h1>
 
-              <motion.p
+              <motion.div
                 {...rise(0.2)}
                 className="mt-6 max-w-md text-sm leading-relaxed text-neutral-600 dark:text-slate-400"
               >
-                No forms and no long filters. Describe the US import or export data you want, in any
-                language, and our AI sets the filters and finds the matching shipment records for
-                you.
-              </motion.p>
+                <RichText html={c.text} />
+              </motion.div>
 
               <motion.div {...rise(0.28)} className="mt-8 flex flex-wrap items-center gap-3">
                 <Link
                   href="#ai-search"
                   className="inline-flex items-center gap-2 rounded-lg gradient px-5 py-3 text-sm font-medium text-white transition hover:bg-[#2a2a55] dark:shadow-[0_10px_30px_rgba(77,163,255,0.35)] dark:hover:brightness-110"
                 >
-                  Try AI Search
+                  {c.primaryLabel}
                   <span className="text-lg">
                     <HiArrowLongRight />
                   </span>
                 </Link>
                 <Link
-                  href="/search-live-data"
+                  href={c.secondaryLink}
                   className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-5 py-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-50 dark:border-white/15 dark:bg-white/5 dark:text-white dark:backdrop-blur dark:hover:border-white/30 dark:hover:bg-white/10"
                 >
-                  Search manually
+                  {c.secondaryLabel}
                   <span className="text-lg">
                     <HiArrowLongRight />
                   </span>
@@ -226,7 +265,7 @@ export default function AiSearchHero() {
                 {...rise(0.36)}
                 className="mt-10 grid max-w-lg grid-cols-1 gap-3 sm:grid-cols-3"
               >
-                {TRUST.map(({ Icon, label }) => (
+                {trust.map(({ Icon, label }) => (
                   <li
                     key={label}
                     className="flex items-center gap-2.5 rounded-2xl border border-neutral-200 bg-white px-3 py-2.5 text-xs font-medium text-neutral-700 shadow-[0_8px_30px_rgba(20,20,60,0.05)] dark:border-white/10 dark:bg-transparent dark:bg-linear-to-br dark:from-white/[0.12] dark:to-white/[0.03] dark:text-slate-200 dark:backdrop-blur-xl"
@@ -247,7 +286,7 @@ export default function AiSearchHero() {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.9, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
             >
-              <Orb />
+              <Orb orbit={orbit} understoodTitle={c.understoodTitle} chips={chips} />
             </motion.div>
           </div>
         </div>

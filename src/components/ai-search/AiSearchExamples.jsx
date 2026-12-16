@@ -14,6 +14,20 @@ import {
   Ship,
   TrendingUp,
 } from 'lucide-react';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+// a text box with one item per line becomes a list
+const lines = (value) =>
+  typeof value === 'string'
+    ? value
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+    : [];
+const para = (t) => `<p>${t}</p>`;
 
 const USE_CASES = [
   {
@@ -127,9 +141,42 @@ function QueryRow({ item, index }) {
   );
 }
 
-export default function AiSearchExamples() {
-  const [active, setActive] = useState(USE_CASES[0].id);
-  const current = USE_CASES.find((u) => u.id === active);
+// The CMS keeps each group's queries as lines "question | tag". The icon follows the group's place.
+function buildUseCases(items) {
+  if (!Array.isArray(items) || items.length === 0) return USE_CASES;
+  const list = items
+    .map((g, i) => ({
+      id: `g${i}`,
+      Icon: USE_CASES[i % USE_CASES.length].Icon,
+      label: String(g?.label ?? '').trim(),
+      blurb: String(g?.blurb ?? '').trim(),
+      queries: lines(g?.queries).map((l) => {
+        const [q, tag = ''] = l.split('|').map((p) => p.trim());
+        return { q, tag };
+      }),
+    }))
+    .filter((g) => g.label && g.queries.length);
+  return list.length ? list : USE_CASES;
+}
+
+// content: the text of this section from the CMS (or null = the built-in text)
+export default function AiSearchExamples({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    badge: pick(x.badge, 'Example searches'),
+    heading: pick(x.heading, 'Not sure what to ask?'),
+    highlight: pick(x.highlight, 'Start with one of these.'),
+    text: pick(
+      x.text,
+      para(
+        'Pick what you are trying to do and see the kind of question that works. Copy one into the search bar, or change it to fit your product.',
+      ),
+    ),
+    tryLabel: pick(x.tryLabel, 'Try it in the search bar'),
+  };
+  const cases = buildUseCases(x.groups);
+  const [active, setActive] = useState(0);
+  const current = cases[active] ?? cases[0];
 
   return (
     <MotionConfig reducedMotion="user">
@@ -145,18 +192,17 @@ export default function AiSearchExamples() {
           >
             <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0A3161] dark:border-white/10 dark:bg-white/5 dark:text-[#7cc4ff]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              Example searches
+              {c.badge}
             </span>
             <h2 className="mt-5 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-              Not sure what to ask?{' '}
+              {c.heading}{' '}
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                Start with one of these.
+                {c.highlight}
               </span>
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-white/70">
-              Pick what you are trying to do and see the kind of question that works. Copy one into
-              the search bar, or change it to fit your product.
-            </p>
+            <div className="mt-4 text-base leading-relaxed text-slate-600 dark:text-white/70">
+              <RichText html={c.text} />
+            </div>
           </motion.div>
 
           {/* body */}
@@ -167,15 +213,15 @@ export default function AiSearchExamples() {
               aria-label="Use cases"
               className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0"
             >
-              {USE_CASES.map(({ id, Icon, label }) => {
-                const on = id === active;
+              {cases.map(({ id, Icon, label }, i) => {
+                const on = i === active;
                 return (
                   <button
                     key={id}
                     role="tab"
                     aria-selected={on}
                     type="button"
-                    onClick={() => setActive(id)}
+                    onClick={() => setActive(i)}
                     className={`relative flex shrink-0 items-center gap-3 rounded-2xl px-4 py-3 text-left text-sm font-semibold transition ${
                       on
                         ? 'text-white'
@@ -232,7 +278,7 @@ export default function AiSearchExamples() {
                       className="inline-flex items-center gap-2 rounded-xl bg-[#0A3161] px-5 py-3 text-sm font-semibold text-white transition hover:scale-[1.03] hover:bg-[#0c3d78] dark:bg-white dark:text-[#0A1A4A] dark:hover:bg-white/90"
                     >
                       <Sparkles className="h-4 w-4" aria-hidden="true" />
-                      Try it in the search bar
+                      {c.tryLabel}
                     </Link>
                   </div>
                 </motion.div>

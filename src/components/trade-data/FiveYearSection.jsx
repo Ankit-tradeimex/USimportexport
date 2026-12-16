@@ -10,25 +10,7 @@ import {
   useReducedMotion,
 } from 'framer-motion';
 import { ArrowDownRight, ArrowUpRight, Pause, Play, Quote, RotateCcw } from 'lucide-react';
-import {
-  BR,
-  CA,
-  CN,
-  DE,
-  FR,
-  GB,
-  IE,
-  IN,
-  JP,
-  KR,
-  MX,
-  NL,
-  TW,
-  VN,
-} from 'country-flag-icons/react/3x2';
-
-// add more flags here if your data uses other country codes
-const FLAGS = { BR, CA, CN, DE, FR, GB, IE, IN, JP, KR, MX, NL, TW, VN };
+// flags are made by the page view (flagSvg), so any country works
 
 const ACCENT = {
   import: {
@@ -293,7 +275,6 @@ export default function FiveYearSection({ data }) {
             <div>
               <ol className="space-y-2">
                 {sorted.map((r) => {
-                  const Flag = FLAGS[r.flag];
                   const v = r.values[yi];
                   const rank = rankNow(r.name);
                   const delta = rankPrev ? rankPrev(r.name) - rank : 0;
@@ -308,10 +289,11 @@ export default function FiveYearSection({ data }) {
                         <span className={`w-6 text-center font-serif text-lg font-bold ${a.text}`}>
                           {rank}
                         </span>
-                        {Flag && (
-                          <Flag
-                            className="h-4 w-6 shrink-0 rounded-[3px] shadow-sm"
+                        {r.flagSvg && (
+                          <span
+                            className="block h-4 w-6 shrink-0 overflow-hidden rounded-[3px] shadow-sm"
                             aria-hidden="true"
+                            dangerouslySetInnerHTML={{ __html: r.flagSvg }}
                           />
                         )}
                         <span className="min-w-0 flex-1 truncate text-sm font-semibold text-neutral-950 dark:text-white">

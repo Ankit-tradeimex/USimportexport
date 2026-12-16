@@ -1,6 +1,8 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { validateContact } from '@/lib/contactValidation';
-
+import { adminAddress, mailConfigured, sendMail } from '@/lib/mailer';
+import { saveSubmission, setMailStatus } from '@/lib/cms/submissions';
+import { createThankyouPass, PASS_COOKIE, thankyouSecretReady } from '@/lib/thankyou';
 const hits = new Map();
 function tooMany(ip) {
   const now = Date.now();
@@ -10,21 +12,20 @@ function tooMany(ip) {
   return recent.length > 5;
 }
 
-async function deliver(data) {
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.CONTACT_FROM_EMAIL;
-  const to = process.env.CONTACT_TO_EMAIL;
-
-  if (!key || !from || !to) {
-    if (process.env.NODE_ENV !== 'production') {
-      console.log('[contact form] email service not configured. Enquiry:', data);
-      return;
-    }
-    throw new Error('Email service is not configured');
+// the page the visitor sent the form from, e.g. "/contact-us"
+function sourcePageOf(req) {
+  try {
+    const referer = req.headers.get('referer');
+    return referer ? new URL(referer).pathname.slice(0, 190) : null;
+  } catch {
+    return null;
   }
+}
 
-  // plain text only, so nothing the visitor typed is ever interpreted as HTML
-  const text = [
+function adminText(data, id, cmsLink) {
+  return [
+    `New enquiry #${id}`,
+    '',
     `Name: ${data.name}`,
     `Company: ${data.company || '-'}`,
     `Email: ${data.email}`,
@@ -34,19 +35,68 @@ async function deliver(data) {
     'Query:',
     data.query,
   ].join('\n');
+}
 
-  const res = await fetch('https://api.resend.com/emails', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      from,
-      to: [to],
-      reply_to: data.email,
-      subject: `New enquiry from ${data.name}`,
-      text,
+function visitorText(data, id) {
+  return [
+    `Hello ${data.name},`,
+    '',
+    `Thank you for contacting USImportdata. We have received your enquiry (reference #${id}). Our team will review it and get back to you by email.`,
+    '',
+    'Here is a copy of what you sent:',
+    `Company: ${data.company || '-'}`,
+    `Data type: ${data.dataType || '-'}`,
+    `Phone: ${data.phone || '-'}`,
+    '',
+    'Query:',
+    data.query,
+    '',
+    'Regards,',
+    'USImportdata team',
+  ].join('\n');
+}
+
+// runs after the response is sent: sends both mails, then records the result on the submission
+async function deliverMail(id, data) {
+  if (!mailConfigured()) {
+    console.error(`[contact] mail not configured, enquiry #${id} not emailed`);
+    await setMailStatus(id, 'failed').catch((e) => console.error('[contact] status:', e.message));
+    return;
+  }
+
+  const base = process.env.CMS_PUBLIC_URL;
+  const cmsLink = base ? `${base.replace(/\/$/, '')}/submissions/${id}` : null;
+  const admin = adminAddress();
+
+  const jobs = [
+    sendMail({
+      to: data.email,
+      subject: `We received your enquiry (#${id}) | USImportdata`,
+      text: visitorText(data, id),
+      replyTo: admin || undefined,
     }),
+  ];
+  if (admin) {
+    jobs.push(
+      sendMail({
+        to: admin,
+        subject: `New enquiry #${id} from ${data.name}`,
+        text: adminText(data, id, cmsLink),
+        replyTo: data.email,
+      }),
+    );
+  } else {
+    console.error('[contact] no admin address (MAIL_ADMIN_TO or MAIL_FROM_ADDRESS)');
+  }
+
+  const results = await Promise.allSettled(jobs);
+  const sent = results.filter((r) => r.status === 'fulfilled').length;
+  results.forEach((r) => {
+    if (r.status === 'rejected') console.error('[contact] mail failed:', r.reason?.message);
   });
-  if (!res.ok) throw new Error(`Email provider error ${res.status}`);
+
+  const status = sent === results.length ? 'sent' : sent === 0 ? 'failed' : 'partial';
+  await setMailStatus(id, status).catch((e) => console.error('[contact] status:', e.message));
 }
 
 export async function POST(req) {
@@ -76,15 +126,36 @@ export async function POST(req) {
     );
   }
 
-  try {
-    await deliver(result.data);
-  } catch (err) {
-    console.error('[contact form] delivery failed:', err.message);
+  if (!thankyouSecretReady()) {
+    console.error('[contact] THANKYOU_SECRET is missing or too short');
     return NextResponse.json(
-      { error: 'We could not send your message right now. Please email us directly.' },
-      { status: 502 },
+      { error: 'We could not save your message right now. Please email us directly.' },
+      { status: 500 },
     );
   }
 
-  return NextResponse.json({ ok: true });
+  let id;
+  try {
+    id = await saveSubmission(result.data, sourcePageOf(req));
+  } catch (err) {
+    console.error('[contact] save failed:', err.message);
+    return NextResponse.json(
+      { error: 'We could not save your message right now. Please email us directly.' },
+      { status: 500 },
+    );
+  }
+
+  // the visitor gets the pass straight away; the mail is sent after the response
+  after(() => deliverMail(id, result.data));
+
+  // the pass is kept in a short-lived, httpOnly cookie, so the URL can stay /thankyou
+  const res = NextResponse.json({ ok: true });
+  res.cookies.set(PASS_COOKIE, createThankyouPass(id), {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 10 * 60,
+  });
+  return res;
 }

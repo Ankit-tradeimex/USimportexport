@@ -49,22 +49,38 @@ async function loadSection(pageKey, sectionKey, locale) {
   return content && typeof content === 'object' ? content : null;
 }
 
-// the CMS stores a picture as a media id. This swaps it for the full address ('' = no picture chosen).
+async function pictureUrl(id) {
+  const n = Number(id);
+  if (!n) return '';
+  const [rows] = await pool.query(
+    'SELECT url FROM media WHERE id = ? AND deletedAt IS NULL LIMIT 1',
+    [n],
+  );
+  return mediaUrl(rows[0]?.url) ?? '';
+}
+
+async function mapPicture(node, parts) {
+  if (!node || typeof node !== 'object') return;
+  const [head, ...rest] = parts;
+  if (head === '*') {
+    if (!Array.isArray(node)) return;
+    for (let i = 0; i < node.length; i++) {
+      if (rest.length === 0) node[i] = await pictureUrl(node[i]);
+      else await mapPicture(node[i], rest);
+    }
+    return;
+  }
+  if (rest.length === 0) {
+    node[head] = await pictureUrl(node[head]);
+    return;
+  }
+  await mapPicture(node[head], rest);
+}
+
 async function withImageUrls(content, imageFields) {
   if (!content || imageFields.length === 0) return content;
-  const out = { ...content };
-  for (const field of imageFields) {
-    const id = Number(out[field]);
-    if (!id) {
-      out[field] = '';
-      continue;
-    }
-    const [rows] = await pool.query(
-      'SELECT url FROM media WHERE id = ? AND deletedAt IS NULL LIMIT 1',
-      [id],
-    );
-    out[field] = mediaUrl(rows[0]?.url) ?? '';
-  }
+  const out = structuredClone(content);
+  for (const path of imageFields) await mapPicture(out, path.split('.'));
   return out;
 }
 

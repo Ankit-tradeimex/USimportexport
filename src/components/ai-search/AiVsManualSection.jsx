@@ -8,6 +8,20 @@ import {
   Sparkles,
   Zap,
 } from 'lucide-react';
+import RichText from '@/components/common/RichText';
+
+// the text typed in the CMS, or the built-in text when the CMS has none
+const pick = (value, fallback) =>
+  typeof value === 'string' && value.trim() !== '' ? value : fallback;
+// a text box with one item per line becomes a list
+const lines = (value) =>
+  typeof value === 'string'
+    ? value
+        .split('\n')
+        .map((l) => l.trim())
+        .filter(Boolean)
+    : [];
+const para = (t) => `<p>${t}</p>`;
 
 const MANUAL_STEPS = [
   'Choose import or export',
@@ -54,7 +68,37 @@ const fade = (delay = 0) => ({
   transition: { duration: 0.5, delay },
 });
 
-export default function AiVsManualSection() {
+// content: the text of this section from the CMS (or null = the built-in text)
+export default function AiVsManualSection({ content = null }) {
+  const x = content ?? {};
+  const c = {
+    badge: pick(x.badge, 'AI search vs manual search'),
+    heading: pick(x.heading, 'Same records.'),
+    highlight: pick(x.highlight, 'Fewer steps.'),
+    text: pick(
+      x.text,
+      para(
+        'Both ways lead to the same live US shipment data. The difference is how much you have to do to get there.',
+      ),
+    ),
+    aiTitle: pick(x.aiTitle, 'AI search'),
+    aiSub: pick(x.aiSub, 'Just ask'),
+    aiQuote: pick(x.aiQuote, 'Fish export data of Maldives with HS code'),
+    manualTitle: pick(x.manualTitle, 'Manual search'),
+    manualSub: pick(x.manualSub, 'Set every filter yourself'),
+    stepsLabel: pick(x.stepsLabel, 'steps'),
+  };
+  const aiLines = lines(x.aiSteps);
+  const manualLines = lines(x.manualSteps);
+  const AI_LIST = aiLines.length ? aiLines : AI_STEPS;
+  const MANUAL_LIST = manualLines.length ? manualLines : MANUAL_STEPS;
+  const rows = ROWS.map((r, i) => ({
+    ...r,
+    label: pick(x.rows?.[i]?.label, r.label),
+    ai: pick(x.rows?.[i]?.ai, r.ai),
+    manual: pick(x.rows?.[i]?.manual, r.manual),
+  }));
+
   return (
     <MotionConfig reducedMotion="user">
       <section className="px-4 py-16 sm:py-20">
@@ -63,18 +107,17 @@ export default function AiVsManualSection() {
           <motion.div {...fade()} className="mx-auto max-w-3xl text-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#0A3161] dark:border-white/10 dark:bg-white/5 dark:text-[#7cc4ff]">
               <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              AI search vs manual search
+              {c.badge}
             </span>
             <h2 className="mt-5 text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl dark:text-white">
-              Same records.{' '}
+              {c.heading}{' '}
               <span className="bg-linear-to-r from-[#B31942] to-[#0A3161] bg-clip-text text-transparent dark:from-[#ff8da0] dark:to-[#7cc4ff]">
-                Fewer steps.
+                {c.highlight}
               </span>
             </h2>
-            <p className="mt-4 text-base leading-relaxed text-slate-600 dark:text-white/70">
-              Both ways lead to the same live US shipment data. The difference is how much you have
-              to do to get there.
-            </p>
+            <div className="mt-4 text-base leading-relaxed text-slate-600 dark:text-white/70">
+              <RichText html={c.text} />
+            </div>
           </motion.div>
 
           {/* versus panels */}
@@ -95,17 +138,17 @@ export default function AiVsManualSection() {
                 </span>
                 <div>
                   <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-                    AI search
+                    {c.aiTitle}
                   </h3>
-                  <p className="text-sm text-slate-600 dark:text-white/65">Just ask</p>
+                  <p className="text-sm text-slate-600 dark:text-white/65">{c.aiSub}</p>
                 </div>
                 <span className="ml-auto rounded-full bg-[#0A3161]/10 px-3 py-1 text-xs font-semibold text-[#0A3161] dark:bg-[#4da3ff]/15 dark:text-[#7cc4ff]">
-                  {AI_STEPS.length} steps
+                  {AI_LIST.length} {c.stepsLabel}
                 </span>
               </div>
 
               <ol className="mt-6 space-y-3">
-                {AI_STEPS.map((s, i) => (
+                {AI_LIST.map((s, i) => (
                   <motion.li
                     key={s}
                     initial={{ opacity: 0, x: -14 }}
@@ -123,7 +166,7 @@ export default function AiVsManualSection() {
               </ol>
 
               <div className="mt-5 rounded-xl border border-dashed border-[#0A3161]/25 px-4 py-3 text-sm italic text-slate-600 dark:border-white/20 dark:text-white/70">
-                “Fish export data of Maldives with HS code”
+                “{c.aiQuote}”
               </div>
             </motion.div>
 
@@ -138,19 +181,17 @@ export default function AiVsManualSection() {
                 </span>
                 <div>
                   <h3 className="text-xl font-semibold text-slate-900 dark:text-white">
-                    Manual search
+                    {c.manualTitle}
                   </h3>
-                  <p className="text-sm text-slate-600 dark:text-white/65">
-                    Set every filter yourself
-                  </p>
+                  <p className="text-sm text-slate-600 dark:text-white/65">{c.manualSub}</p>
                 </div>
                 <span className="ml-auto rounded-full bg-[#B31942]/10 px-3 py-1 text-xs font-semibold text-[#B31942] dark:bg-[#ff4d6d]/15 dark:text-[#ff8da0]">
-                  {MANUAL_STEPS.length} steps
+                  {MANUAL_LIST.length} {c.stepsLabel}
                 </span>
               </div>
 
               <ol className="mt-6 space-y-3">
-                {MANUAL_STEPS.map((s, i) => (
+                {MANUAL_LIST.map((s, i) => (
                   <motion.li
                     key={s}
                     initial={{ opacity: 0, x: 14 }}
@@ -176,10 +217,10 @@ export default function AiVsManualSection() {
           >
             <div className="hidden grid-cols-[1.1fr_1.5fr_1.5fr] gap-4 border-b border-slate-200 bg-slate-50 px-6 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 sm:grid dark:border-white/10 dark:bg-white/5 dark:text-white/50">
               <span />
-              <span className="text-[#0A3161] dark:text-[#7cc4ff]">AI search</span>
-              <span className="text-[#B31942] dark:text-[#ff8da0]">Manual search</span>
+              <span className="text-[#0A3161] dark:text-[#7cc4ff]">{c.aiTitle}</span>
+              <span className="text-[#B31942] dark:text-[#ff8da0]">{c.manualTitle}</span>
             </div>
-            {ROWS.map(({ Icon, label, ai, manual }, i) => (
+            {rows.map(({ Icon, label, ai, manual }, i) => (
               <div
                 key={label}
                 className={`grid gap-2 px-6 py-4 sm:grid-cols-[1.1fr_1.5fr_1.5fr] sm:items-center sm:gap-4 ${

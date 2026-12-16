@@ -6,6 +6,7 @@ import { ChartNoAxesColumn, Lock, SearchX, Table2, X } from 'lucide-react';
 import { DASHBOARD } from '@/lib/dashboard';
 import { dataPath } from '@/lib/dataSlug';
 import DataCharts from './DataCharts';
+import { openEnquiry } from '@/lib/openEnquiry';
 
 const fmt = (n) => Number(n).toLocaleString('en-US');
 
@@ -36,8 +37,10 @@ function Description({ text }) {
 function MaskedName({ label }) {
   return (
     <a
-      href={DASHBOARD.signup}
-      className="inline-flex items-center gap-1.5 rounded-lg bg-[#B31942]/10 px-2.5 py-1 text-xs font-semibold text-[#B31942] transition hover:bg-[#B31942]/20 dark:bg-[#ff4d6d]/15 dark:text-[#ff8da0]"
+      type="button"
+      onClick={openEnquiry}
+      title="Sign up to see more"
+      className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#B31942]/10 px-2.5 py-1 text-xs font-semibold text-[#B31942] transition hover:bg-[#B31942]/20 dark:bg-[#ff4d6d]/15 dark:text-[#ff8da0]"
     >
       <Lock className="h-3 w-3" aria-hidden="true" />
       {label}
@@ -207,7 +210,8 @@ function LockedPager({ shown, total, pages }) {
             ) : (
               <a
                 key={n}
-                href={DASHBOARD.signup}
+                type="button"
+                onClick={openEnquiry}
                 title="Sign up to see more"
                 className="flex h-9 min-w-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:border-[#B31942]/40 hover:text-[#B31942] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
               >
@@ -216,7 +220,8 @@ function LockedPager({ shown, total, pages }) {
             ),
           )}
           <a
-            href={DASHBOARD.signup}
+            type="button"
+            onClick={openEnquiry}
             className="flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-sm font-semibold text-slate-600 transition hover:border-[#B31942]/40 hover:text-[#B31942] dark:border-white/10 dark:bg-white/5 dark:text-white/70"
           >
             Next <Lock className="h-3 w-3" aria-hidden="true" />
