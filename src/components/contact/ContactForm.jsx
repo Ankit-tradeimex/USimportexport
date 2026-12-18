@@ -3,9 +3,10 @@ import { useState } from 'react';
 import { MotionConfig, motion } from 'framer-motion';
 import { Check, Loader2, Send } from 'lucide-react';
 import { DATA_TYPES } from '@/data/contactData';
+import { withLocale } from '@/lib/i18n';
 import { PhoneField, SelectField, TextAreaField, TextField } from './FormFields';
 
-export default function ContactForm({ theme = 'auto' }) {
+export default function ContactForm({ theme = 'auto', locale = 'en' }) {
   const [status, setStatus] = useState('idle'); // idle | sending | done | error
   const [errors, setErrors] = useState({});
   const [message, setMessage] = useState('');
@@ -28,7 +29,7 @@ export default function ContactForm({ theme = 'auto' }) {
       const data = await res.json().catch(() => ({}));
 
       if (res.ok) {
-        window.location.assign('/thankyou');
+        window.location.assign(withLocale('/thankyou', locale));
         return;
       } else {
         setErrors(data.errors ?? {});

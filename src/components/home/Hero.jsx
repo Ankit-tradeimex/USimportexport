@@ -8,6 +8,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import StatsView from '../common/StatsView';
 import RichText from '../common/RichText';
+import { withLocale } from '@/lib/i18n';
 import { motion } from 'framer-motion';
 
 // Three.js needs the browser, so skip server rendering for the canvas.
@@ -43,7 +44,7 @@ const pick = (content, key) =>
   content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
 
 // `content` is the published Hero section from the CMS, or null
-export default function Hero({ content = null }) {
+export default function Hero({ content = null, locale = 'en' }) {
   const badge = pick(content, 'badge');
   const headingLine1 = pick(content, 'headingLine1');
   const headingLine2 = pick(content, 'headingLine2');
@@ -139,7 +140,7 @@ export default function Hero({ content = null }) {
             <motion.div className="mt-8 flex flex-wrap items-center gap-3 justify-center lg:justify-start">
               {button1Label ? (
                 <Link
-                  href={button1Link}
+                  href={withLocale(button1Link, locale)}
                   className="inline-flex items-center gap-2 rounded-lg gradient px-5 py-3 text-sm font-medium text-white transition hover:bg-[#2a2a55] dark:shadow-[0_10px_30px_rgba(77,163,255,0.35)] dark:hover:brightness-110"
                 >
                   {button1Label}
@@ -150,7 +151,7 @@ export default function Hero({ content = null }) {
               ) : null}
               {button2Label ? (
                 <Link
-                  href={button2Link}
+                  href={withLocale(button2Link, locale)}
                   className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-5 py-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-50 dark:border-white/15 dark:bg-white/5 dark:text-white dark:backdrop-blur dark:hover:border-white/30 dark:hover:bg-white/10"
                 >
                   {button2Label}

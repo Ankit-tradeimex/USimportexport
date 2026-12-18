@@ -7,12 +7,12 @@ import { getSettings } from '@/lib/cms/settings';
 
 // the details block: the contact cards on the left and the enquiry form on the right.
 // (the form is not edited in the CMS yet)
-function Details({ content }) {
+function Details({ content, locale }) {
   return (
     <section className="px-4 pb-20 sm:pb-24">
       <div className="mx-auto grid w-full max-w-7xl items-start gap-8 lg:grid-cols-[0.85fr_1.15fr] lg:gap-10">
         <ContactInfo content={content} />
-        <ContactForm />
+        <ContactForm locale={locale} />
       </div>
     </section>
   );
@@ -35,12 +35,11 @@ const FROM_CMS = {
   map: {},
 };
 
-const LOCALE = 'en'; // becomes dynamic when the /es and /pt routes exist
 const LOCKED = ['hero']; // always first, never hidden
 
 // the emails, phones and address of CMS -> Site Settings (the same ones the whole site uses)
-async function withContact(content) {
-  const settings = await getSettings(LOCALE);
+async function withContact(content, locale) {
+  const settings = await getSettings(locale);
   const list = (value) => (Array.isArray(value) ? value.map(String).filter(Boolean) : []);
   return {
     ...(content ?? {}),
@@ -80,9 +79,9 @@ async function resolveOrder() {
 }
 
 // the CMS text of one section, or null (the section then shows its built-in text)
-async function readSection(key, fields) {
+async function readSection(key, fields, locale) {
   try {
-    return await getSectionContent('contact-us', key, LOCALE, fields);
+    return await getSectionContent('contact-us', key, locale, fields);
   } catch (error) {
     console.error('CMS section read failed:', error.message);
     return null;
@@ -90,27 +89,30 @@ async function readSection(key, fields) {
 }
 
 // a failed extra read must not break the page: the section then shows its built-in details
-async function prepare(key, content) {
+async function prepare(key, content, locale) {
   if (!PREPARE[key]) return content;
   try {
-    return await PREPARE[key](content);
+    return await PREPARE[key](content, locale);
   } catch (error) {
     console.error('CMS settings read failed:', error.message);
     return content;
   }
 }
 
-export default async function ContactPage() {
+// `locale` is en, es or pt: the text comes in that language (English where a section has no translation yet)
+export default async function ContactPage({ locale = 'en' }) {
   const order = await resolveOrder();
   const contents = await Promise.all(
-    order.map(async ({ key }) => prepare(key, await readSection(key, FROM_CMS[key]))),
+    order.map(async ({ key }) =>
+      prepare(key, await readSection(key, FROM_CMS[key], locale), locale),
+    ),
   );
 
   return (
     <main>
       {order.map(({ key }, i) => {
         const Section = SECTIONS[key];
-        return <Section key={key} content={contents[i]} />;
+        return <Section key={key} locale={locale} content={contents[i]} />;
       })}
     </main>
   );

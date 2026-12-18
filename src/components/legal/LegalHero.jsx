@@ -12,11 +12,20 @@ import {
   ScrollText,
   ShieldCheck,
 } from 'lucide-react';
+import { withLocale } from '@/lib/i18n';
 
 const ICONS = { 'terms-of-use': ScrollText, 'privacy-policy': ShieldCheck, disclaimer: Scale };
 
 // pages: [{ slug, label, href }]  (the three legal pages, for the switcher)
-export default function LegalHero({ slug, title, intro, updatedText, minutes, pages }) {
+export default function LegalHero({
+  slug,
+  title,
+  intro,
+  updatedText,
+  minutes,
+  pages,
+  locale = 'en',
+}) {
   const Icon = ICONS[slug] || ScrollText;
 
   return (
@@ -34,7 +43,7 @@ export default function LegalHero({ slug, title, intro, updatedText, minutes, pa
             <ol className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500 dark:text-white/60">
               <li>
                 <Link
-                  href="/"
+                  href={withLocale('/', locale)}
                   className="flex items-center gap-1.5 transition hover:text-[#B31942] dark:hover:text-[#ff8da0]"
                 >
                   <Home className="h-3.5 w-3.5" aria-hidden="true" />

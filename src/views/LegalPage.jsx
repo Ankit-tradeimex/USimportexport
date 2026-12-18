@@ -9,6 +9,7 @@ import LegalToc from '@/components/legal/LegalToc';
 import { LEGAL_LIST, getLegalPage } from '@/lib/legal';
 import { prepareLegalHtml } from '@/lib/legalContent';
 import { getShared } from '@/lib/cms/shared';
+import { withLocale } from '@/lib/i18n';
 
 const PROSE = [
   'text-[15.5px] leading-[1.85] text-slate-700 dark:text-white/75',
@@ -34,11 +35,11 @@ const pick = (value, fallback) =>
   typeof value === 'string' && value.trim() !== '' ? value : fallback;
 
 // '2026-11-23' -> 'November 23, 2026'
-const dateText = (iso) => {
+const dateText = (iso, locale) => {
   const d = new Date(`${iso}T00:00:00Z`);
   return Number.isNaN(d.getTime())
     ? ''
-    : d.toLocaleDateString('en-US', {
+    : d.toLocaleDateString(locale === 'en' ? 'en-US' : locale, {
         year: 'numeric',
         month: 'long',
         day: 'numeric',
@@ -47,22 +48,22 @@ const dateText = (iso) => {
 };
 
 // Synchronous route component: it only renders the Suspense boundary.
-export default function LegalPage({ slug }) {
+export default function LegalPage({ slug, locale = 'en' }) {
   return (
     <Suspense fallback={<LegalFallback />}>
-      <LegalContent slug={slug} />
+      <LegalContent slug={slug} locale={locale} />
     </Suspense>
   );
 }
 
-async function LegalContent({ slug }) {
-  const page = await getLegalPage(slug);
+async function LegalContent({ slug, locale }) {
+  const page = await getLegalPage(slug, locale);
   if (!page) notFound();
 
   const { html, toc, minutes } = prepareLegalHtml(page.content);
 
   // the closing box is edited in CMS -> Shared Content -> Legal pages box
-  const shared = await getShared('legal_box');
+  const shared = await getShared('legal_box', {}, locale);
   const box = {
     heading: pick(shared?.heading, 'Questions about this page?'),
     text: pick(
@@ -70,11 +71,12 @@ async function LegalContent({ slug }) {
       'Our team is happy to explain anything on this page. Send us a message and we will get back to you.',
     ),
     buttonLabel: pick(shared?.buttonLabel, 'Contact Us'),
-    buttonLink: pick(shared?.buttonLink, '/contact-us'),
+    buttonLink: withLocale(pick(shared?.buttonLink, '/contact-us'), locale),
   };
 
   const at = LEGAL_LIST.findIndex((p) => p.slug === slug);
   const next = LEGAL_LIST[(at + 1) % LEGAL_LIST.length];
+  const pages = LEGAL_LIST.map((p) => ({ ...p, href: withLocale(p.href, locale) }));
 
   return (
     <>
@@ -82,9 +84,10 @@ async function LegalContent({ slug }) {
         slug={slug}
         title={page.title}
         intro={page.description}
-        updatedText={dateText(page.updatedAt)}
+        updatedText={dateText(page.updatedAt, locale)}
         minutes={minutes}
-        pages={LEGAL_LIST}
+        pages={pages}
+        locale={locale}
       />
 
       <section className="px-4 pb-16">
@@ -106,7 +109,7 @@ async function LegalContent({ slug }) {
 
             {/* next legal page */}
             <Link
-              href={next.href}
+              href={withLocale(next.href, locale)}
               className="group mt-6 flex items-center justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:-translate-y-0.5 hover:border-[#B31942]/40 hover:shadow-lg print:hidden dark:border-white/10 dark:bg-transparent dark:bg-linear-to-br dark:from-white/[0.12] dark:to-white/[0.03] dark:shadow-none dark:backdrop-blur-xl"
             >
               <span>

@@ -4,6 +4,7 @@ import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { Search, Sparkles } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
 import RichText from '@/components/common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 // the text typed in the CMS, or the built-in text when the CMS has none
 const pick = (value, fallback) =>
@@ -14,7 +15,7 @@ const para = (t) => `<p>${t}</p>`;
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
 // content: the text of this box from the CMS (or null = the built-in text)
-export default function SearchLiveDataCta({ content = null }) {
+export default function SearchLiveDataCta({ content = null, locale = 'en' }) {
   const reduce = useReducedMotion();
   const x = content ?? {};
   const c = {
@@ -75,7 +76,7 @@ export default function SearchLiveDataCta({ content = null }) {
                 className="mt-9 flex flex-wrap items-center justify-center gap-3"
               >
                 <Link
-                  href={c.buttonLink}
+                  href={withLocale(c.buttonLink, locale)}
                   className="group relative inline-flex items-center gap-2 overflow-hidden rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#0A1A4A] shadow-[0_10px_40px_rgba(124,196,255,0.35)] transition hover:scale-[1.03]"
                 >
                   {!reduce && (

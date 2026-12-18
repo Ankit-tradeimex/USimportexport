@@ -11,6 +11,7 @@ import {
 import { ArrowRight } from 'lucide-react';
 import { FEATURED, FEATURED_LIST_PATH, featuredPath } from '@/data/featuredData';
 import RichText from '../common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 /*
   Home section "As Featured": two rows of logo tiles that glide in opposite directions.
@@ -31,10 +32,10 @@ const DEFAULTS = {
 const pick = (content, key) =>
   content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
 
-function Tile({ item, hidden, label }) {
+function Tile({ item, hidden, label, locale }) {
   return (
     <Link
-      href={featuredPath(item.slug)}
+      href={withLocale(featuredPath(item.slug), locale)}
       aria-label={`${item.name}: read the coverage`}
       tabIndex={hidden ? -1 : undefined}
       className="group relative flex h-24 w-48 items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-white px-6 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:border-[#B31942]/40 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B31942] dark:border-white/15 dark:shadow-none"
@@ -67,7 +68,7 @@ function Tile({ item, hidden, label }) {
 }
 
 /* one endless row. dir -1 moves left, +1 moves right. Two copies of the list make the loop seamless. */
-function Row({ items, dir = -1, speed = 38, label }) {
+function Row({ items, dir = -1, speed = 38, label, locale }) {
   const reduce = useReducedMotion();
   const x = useMotionValue(0);
   const track = useRef(null);
@@ -108,7 +109,7 @@ function Row({ items, dir = -1, speed = 38, label }) {
               aria-hidden={copy === 1 ? true : undefined}
               className="mr-5 shrink-0"
             >
-              <Tile item={item} hidden={copy === 1} label={label} />
+              <Tile item={item} hidden={copy === 1} label={label} locale={locale} />
             </li>
           )),
         )}
@@ -118,7 +119,7 @@ function Row({ items, dir = -1, speed = 38, label }) {
 }
 
 // `content` is the published As Featured text from the CMS, or null
-export default function AsFeatured({ items: builtIn = FEATURED, content = null }) {
+export default function AsFeatured({ items: builtIn = FEATURED, content = null, locale = 'en' }) {
   // the publications of the CMS; when it has none yet, the built-in list is shown
   const items = content?.items?.length ? content.items : builtIn;
   if (!items.length) return null;
@@ -170,7 +171,7 @@ export default function AsFeatured({ items: builtIn = FEATURED, content = null }
           </motion.div>
 
           <div className="mt-10 space-y-2">
-            <Row items={items} dir={-1} label={tileLabel} />
+            <Row items={items} dir={-1} label={tileLabel} locale={locale} />
           </div>
 
           <motion.div
@@ -181,7 +182,7 @@ export default function AsFeatured({ items: builtIn = FEATURED, content = null }
             className="mt-10 flex justify-center px-4"
           >
             <Link
-              href={FEATURED_LIST_PATH}
+              href={withLocale(FEATURED_LIST_PATH, locale)}
               className="group inline-flex items-center gap-2 rounded-full bg-linear-to-r from-[#B31942] to-[#0A3161] px-8 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.04]"
             >
               {buttonLabel}

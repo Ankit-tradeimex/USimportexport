@@ -5,6 +5,8 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { Menu, X, ChevronDown, Ship, Globe2, ArrowUpRight, Sparkles } from 'lucide-react';
 import ThemeToggle from '../utils/ThemeToggle';
+import LanguageSwitcher from './LanguageSwitcher';
+import { withLocale } from '@/lib/i18n';
 
 /*
   The menu comes from the CMS (Navigation -> Header). An item with sub-links becomes a dropdown.
@@ -44,7 +46,7 @@ const AI_SEARCH_URL = '/ai-search'; // the highlighted pill below is built in, s
 
 const linkProps = (item) => (item.newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {});
 
-function DesktopDropdown({ item }) {
+function DesktopDropdown({ item, locale }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -89,7 +91,7 @@ function DesktopDropdown({ item }) {
             return (
               <Link
                 key={`${child.label}-${child.url}`}
-                href={child.url}
+                href={withLocale(child.url, locale)}
                 {...linkProps(child)}
                 onClick={() => setOpen(false)}
                 className="group flex items-center gap-4 rounded-xl p-3 transition-all hover:bg-[#fff0f086] dark:hover:bg-white/10"
@@ -128,7 +130,7 @@ function DesktopDropdown({ item }) {
   );
 }
 
-function MobileDropdown({ item, onNavigate }) {
+function MobileDropdown({ item, onNavigate, locale }) {
   const [open, setOpen] = useState(false);
 
   return (
@@ -150,7 +152,7 @@ function MobileDropdown({ item, onNavigate }) {
             return (
               <Link
                 key={`${child.label}-${child.url}`}
-                href={child.url}
+                href={withLocale(child.url, locale)}
                 {...linkProps(child)}
                 onClick={onNavigate}
                 className="flex items-center gap-3 rounded-lg p-3 hover:bg-[#F0F8FE]"
@@ -202,7 +204,7 @@ function Logo({ settings }) {
   );
 }
 
-export default function Navbar({ nav = [], settings = {} }) {
+export default function Navbar({ nav = [], settings = {}, locale = 'en' }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const items = (nav.length > 0 ? nav : FALLBACK_NAV).filter((i) => i.url !== AI_SEARCH_URL);
@@ -213,7 +215,7 @@ export default function Navbar({ nav = [], settings = {} }) {
     <header className="sticky top-0 z-50 w-full bg-white dark:bg-transparent backdrop-blur-md">
       <nav className="mx-auto flex w-full items-center justify-between px-5 py-3 lg:px-10">
         {/* Logo */}
-        <Link href="/" className="shrink-0">
+        <Link href={withLocale('/', locale)} className="shrink-0">
           <Logo settings={settings} />
         </Link>
 
@@ -221,11 +223,11 @@ export default function Navbar({ nav = [], settings = {} }) {
         <div className="hidden items-center gap-7 lg:flex">
           {items.map((item) =>
             item.children.length > 0 ? (
-              <DesktopDropdown key={`${item.label}-${item.url}`} item={item} />
+              <DesktopDropdown key={`${item.label}-${item.url}`} item={item} locale={locale} />
             ) : (
               <Link
                 key={`${item.label}-${item.url}`}
-                href={item.url}
+                href={withLocale(item.url, locale)}
                 {...linkProps(item)}
                 className="font-heading text-base font-semibold text-black dark:text-white transition-colors hover:text-[#B31942]"
               >
@@ -236,7 +238,7 @@ export default function Navbar({ nav = [], settings = {} }) {
 
           {/* AI Live Search - Featured Navigation Link */}
           <Link
-            href={AI_SEARCH_URL}
+            href={withLocale(AI_SEARCH_URL, locale)}
             className="group relative inline-flex items-center gap-1 overflow-hidden rounded-full border border-[#B31942]/20 bg-gradient-to-r from-[#fff3f5] via-white to-[#eef6ff] px-2 py-2 font-heading text-sm font-bold text-[#0A3161] shadow-sm transition-all duration-300 hover:border-[#B31942]/40 hover:shadow-[0_8px_25px_rgba(179,25,66,0.15)] dark:border-white/15 dark:from-[#B31942]/20 dark:via-slate-900 dark:to-[#0A3161]/50 dark:text-white"
           >
             {/* Animated glow */}
@@ -252,6 +254,7 @@ export default function Navbar({ nav = [], settings = {} }) {
 
         {/* Desktop Actions */}
         <div className="hidden items-center gap-6 lg:flex">
+          <LanguageSwitcher locale={locale} />
           <ThemeToggle />
           <Link
             href={loginUrl}
@@ -270,7 +273,8 @@ export default function Navbar({ nav = [], settings = {} }) {
         </div>
 
         {/* Mobile Menu Button */}
-        <div className="flex items-center gap-2 lg:hidden">
+        <div className="flex items-center gap-3 lg:hidden">
+          <LanguageSwitcher locale={locale} />
           <ThemeToggle />
 
           <button
@@ -293,12 +297,13 @@ export default function Navbar({ nav = [], settings = {} }) {
                 <MobileDropdown
                   key={`${item.label}-${item.url}`}
                   item={item}
+                  locale={locale}
                   onNavigate={() => setMobileOpen(false)}
                 />
               ) : (
                 <Link
                   key={`${item.label}-${item.url}`}
-                  href={item.url}
+                  href={withLocale(item.url, locale)}
                   {...linkProps(item)}
                   onClick={() => setMobileOpen(false)}
                   className="py-3 font-heading text-sm font-semibold text-slate-700 dark:text-white transition-colors hover:text-[#B31942]"

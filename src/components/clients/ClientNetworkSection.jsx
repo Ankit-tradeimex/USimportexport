@@ -5,6 +5,7 @@ import { MotionConfig, animate, motion, useInView, useReducedMotion } from 'fram
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { CLIENTS } from '@/data/clientsData';
 import RichText from '@/components/common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -124,7 +125,7 @@ function buildStat(content, label) {
 }
 
 // `content.clients` are the clients of CMS -> Happy Clients; when it has none, the built-in list is shown
-export default function ClientNetworkSection({ content = null }) {
+export default function ClientNetworkSection({ content = null, locale = 'en' }) {
   const x = content ?? {};
   const c = {
     title: pick(x.title, DEFAULTS.title),
@@ -171,7 +172,7 @@ export default function ClientNetworkSection({ content = null }) {
               </div>
 
               <Link
-                href={c.cta.href}
+                href={withLocale(c.cta.href, locale)}
                 className="group mt-6 inline-flex items-center gap-2 text-sm font-semibold text-[#0A3161] dark:text-[#7cc4ff]"
               >
                 {c.cta.label}

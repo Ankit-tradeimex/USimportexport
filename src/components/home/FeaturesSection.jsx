@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import AnimatedText from '../utils/AnimatedText';
 import RichText from '../common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Built-in content: shown until the CMS has its own                   */
@@ -274,7 +275,7 @@ const pick = (content, key) =>
   content && content[key] !== undefined && content[key] !== null ? content[key] : DEFAULTS[key];
 
 // `content` is the published Why Choose Us section from the CMS, or null
-export default function FeaturesSection({ content = null }) {
+export default function FeaturesSection({ content = null, locale = 'en' }) {
   const [headRef, headIn] = useInView();
   const [gridRef, gridIn] = useInView(0.1);
 
@@ -402,7 +403,7 @@ export default function FeaturesSection({ content = null }) {
         {buttonLabel ? (
           <div className="mt-12 flex justify-center">
             <a
-              href={buttonLink}
+              href={withLocale(buttonLink, locale)}
               className="inline-flex items-center gap-2 rounded-xl gradient px-6 py-3.5 text-sm font-medium text-white transition dark:shadow-[0_10px_30px_rgba(77,163,255,0.25)] dark:hover:brightness-110"
             >
               {buttonLabel}

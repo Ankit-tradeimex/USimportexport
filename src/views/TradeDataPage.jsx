@@ -13,22 +13,23 @@ import TradeHero from '@/components/trade-data/TradeHero';
 import { flagSvg } from '@/lib/cms/flags';
 import { getPageLayout, getSectionContent } from '@/lib/cms/pages';
 import { getFaqs } from '@/lib/cms/faqs';
+import { withLocale } from '@/lib/i18n';
 
 // One view for /us-import-data and /us-export-data. The page key in the CMS is the type: "import" or "export".
 // Every section is in the CMS except the Bill of Lading sample: it stays in the data file for good
 // (it is shared with the company profile page and will later come from an API).
 
 const SECTIONS = {
-  hero: ({ data }) => <TradeHero data={data} />,
-  overview: ({ data }) => <OverviewSection data={data} />,
-  major_info: ({ data }) => <MajorInfoSection data={data} />,
-  top_hs: ({ data }) => <TopHsSection data={data} />,
-  top_partners: ({ data }) => <TopPartnersSection data={data} />,
-  top_ports: ({ data }) => <TopPortsSection data={data} />,
-  top_companies: ({ data }) => <TopCompaniesSection data={data} />,
-  five_year: ({ data }) => <FiveYearSection data={data} />,
-  bol_sample: ({ data }) => <BolSampleSection data={data} />,
-  benefits: ({ data }) => <BenefitsSection data={data} />,
+  hero: ({ data, locale }) => <TradeHero data={data} locale={locale} />,
+  overview: ({ data, locale }) => <OverviewSection data={data} locale={locale} />,
+  major_info: ({ data, locale }) => <MajorInfoSection data={data} locale={locale} />,
+  top_hs: ({ data, locale }) => <TopHsSection data={data} locale={locale} />,
+  top_partners: ({ data, locale }) => <TopPartnersSection data={data} locale={locale} />,
+  top_ports: ({ data, locale }) => <TopPortsSection data={data} locale={locale} />,
+  top_companies: ({ data, locale }) => <TopCompaniesSection data={data} locale={locale} />,
+  five_year: ({ data, locale }) => <FiveYearSection data={data} locale={locale} />,
+  bol_sample: ({ data, locale }) => <BolSampleSection data={data} locale={locale} />,
+  benefits: ({ data, locale }) => <BenefitsSection data={data} locale={locale} />,
   faq: ({ data, content }) => (
     <FaqSection
       content={content}
@@ -71,7 +72,6 @@ const FROM_CMS = {
 // the FAQ questions come from CMS -> FAQs, one group for each page
 const FAQ_GROUP = { import: 'import_page', export: 'export_page' };
 
-const LOCALE = 'en'; // becomes dynamic when the /es and /pt routes exist
 const LOCKED = ['hero']; // always first, never hidden
 
 async function resolveOrder(type) {
@@ -95,9 +95,9 @@ async function resolveOrder(type) {
   ].filter((item) => item.visible);
 }
 
-async function readSection(type, key, fields) {
+async function readSection(type, key, fields, locale) {
   try {
-    return await getSectionContent(type, key, LOCALE, fields);
+    return await getSectionContent(type, key, locale, fields);
   } catch (error) {
     console.error('CMS section read failed:', error.message);
     return null;
@@ -106,17 +106,17 @@ async function readSection(type, key, fields) {
 
 // extra preparation of a section's content on the server (a failure never breaks the page)
 const PREPARE = {
-  faq: async (content, type, base) => ({
+  faq: async (content, type, base, locale) => ({
     ...(content ?? {}),
     paragraph: content?.paragraph ?? (base.faqs?.subtitle ? `<p>${base.faqs.subtitle}</p>` : ''),
-    faqs: await getFaqs(FAQ_GROUP[type], LOCALE),
+    faqs: await getFaqs(FAQ_GROUP[type], locale),
   }),
 };
 
-async function prepare(type, key, content, base) {
+async function prepare(type, key, content, base, locale) {
   if (!PREPARE[key]) return content;
   try {
-    return await PREPARE[key](content, type, base);
+    return await PREPARE[key](content, type, base, locale);
   } catch (error) {
     console.error('CMS section prepare failed:', error.message);
     return content;
@@ -195,12 +195,15 @@ function codeFor(name) {
   if (!NAME_TO_CODE) {
     NAME_TO_CODE = new Map();
     try {
-      const names = new Intl.DisplayNames(['en'], { type: 'region' });
-      for (let a = 65; a <= 90; a++) {
-        for (let b = 65; b <= 90; b++) {
-          const code = String.fromCharCode(a, b);
-          const n = names.of(code);
-          if (n && n !== code) NAME_TO_CODE.set(norm(n), code);
+      // English, Spanish and Portuguese names, so a table written in any of the three gets its flags
+      for (const lang of ['en', 'es', 'pt']) {
+        const names = new Intl.DisplayNames([lang], { type: 'region' });
+        for (let a = 65; a <= 90; a++) {
+          for (let b = 65; b <= 90; b++) {
+            const code = String.fromCharCode(a, b);
+            const n = names.of(code);
+            if (n && n !== code && !NAME_TO_CODE.has(norm(n))) NAME_TO_CODE.set(norm(n), code);
+          }
         }
       }
     } catch {
@@ -452,7 +455,20 @@ function addFlags(data) {
   return next;
 }
 
-export default async function TradeDataPage({ type }) {
+// the links of the page keep the visitor's language (the breadcrumb and the two hero buttons)
+function localize(data, locale) {
+  const fix = (x) =>
+    x && typeof x.href === 'string' ? { ...x, href: withLocale(x.href, locale) } : x;
+  return {
+    ...data,
+    crumbs: Array.isArray(data.crumbs) ? data.crumbs.map(fix) : data.crumbs,
+    primaryCta: fix(data.primaryCta),
+    secondaryCta: fix(data.secondaryCta),
+  };
+}
+
+// `locale` is en, es or pt: the text comes in that language (English where a section has no translation yet)
+export default async function TradeDataPage({ type, locale = 'en' }) {
   const base = TRADE_DATA[type];
   if (!base) return null;
 
@@ -460,7 +476,7 @@ export default async function TradeDataPage({ type }) {
   const contents = await Promise.all(
     order.map(async ({ key }) => {
       if (!FROM_CMS[key]) return null;
-      return prepare(type, key, await readSection(type, key, FROM_CMS[key]), base);
+      return prepare(type, key, await readSection(type, key, FROM_CMS[key], locale), base, locale);
     }),
   );
 
@@ -476,7 +492,14 @@ export default async function TradeDataPage({ type }) {
             console.error('CMS section build failed:', error.message);
           }
         }
-        return <Section key={key} data={addFlags(data)} content={contents[i]} />;
+        return (
+          <Section
+            key={key}
+            data={localize(addFlags(data), locale)}
+            content={contents[i]}
+            locale={locale}
+          />
+        );
       })}
     </>
   );

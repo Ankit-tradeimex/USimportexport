@@ -16,6 +16,7 @@ import {
   Search,
 } from 'lucide-react';
 import RichText from '@/components/common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -171,7 +172,14 @@ function SupportOrb({ labels }) {
  *  - onSearch(q)   : if given, a search box is shown and calls this as the user types.
  * If neither email nor phone is passed, a single "Contact us" button links to /contact-us.
  */
-export default function FaqHero({ content = null, email, phone, onSelect, onSearch }) {
+export default function FaqHero({
+  content = null,
+  locale = 'en',
+  email,
+  phone,
+  onSelect,
+  onSearch,
+}) {
   const c = content ?? {};
   const titleTop = pick(c.titleTop, CONTENT.titleTop);
   const titleAccent = pick(c.titleAccent, CONTENT.titleAccent);
@@ -195,7 +203,7 @@ export default function FaqHero({ content = null, email, phone, onSelect, onSear
             <ol className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-white/60">
               <li>
                 <Link
-                  href="/"
+                  href={withLocale('/', locale)}
                   className="flex items-center gap-1.5 transition hover:text-[#B31942] dark:hover:text-[#ff8da0]"
                 >
                   <Home className="h-3.5 w-3.5" aria-hidden="true" />
@@ -266,7 +274,7 @@ export default function FaqHero({ content = null, email, phone, onSelect, onSear
                   </>
                 ) : (
                   <Link
-                    href={buttonLink}
+                    href={withLocale(buttonLink, locale)}
                     className="inline-flex items-center gap-2 rounded-xl bg-[#0A3161] px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.03] hover:bg-[#0c3d78] dark:bg-white dark:text-[#0A1A4A] dark:hover:bg-white/90"
                   >
                     <Mail className="h-4 w-4" aria-hidden="true" />

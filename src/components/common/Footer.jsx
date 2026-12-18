@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import ContactForm from '../contact/ContactForm';
 import { dataPath } from '@/lib/dataSlug';
+import { withLocale } from '@/lib/i18n';
 
 const BRAND = 'TradeImeX';
 
@@ -146,12 +147,14 @@ function ChatButton({ onClick }) {
   );
 }
 
-export default function Footer({ onChatClick, nav = {}, settings = {} }) {
-  const companyLinks = linksFrom(nav.footer_company, COMPANY_LINKS);
-  const dataLinks = linksFrom(nav.footer_data, DATA_LINKS);
-  const topImports = linksFrom(nav.footer_top_imports, TOP_IMPORTS);
-  const topExports = linksFrom(nav.footer_top_exports, TOP_EXPORTS);
-  const legalLinks = linksFrom(nav.footer_legal, LEGAL_LINKS);
+export default function Footer({ onChatClick, nav = {}, settings = {}, locale = 'en' }) {
+  // the pages that exist in every language keep the language in their address
+  const inLanguage = (links) => links.map((l) => ({ ...l, href: withLocale(l.href, locale) }));
+  const companyLinks = inLanguage(linksFrom(nav.footer_company, COMPANY_LINKS));
+  const dataLinks = inLanguage(linksFrom(nav.footer_data, DATA_LINKS));
+  const topImports = inLanguage(linksFrom(nav.footer_top_imports, TOP_IMPORTS));
+  const topExports = inLanguage(linksFrom(nav.footer_top_exports, TOP_EXPORTS));
+  const legalLinks = inLanguage(linksFrom(nav.footer_legal, LEGAL_LINKS));
 
   // only the platforms we have an icon for, each with its saved address
   const socials = (settings.social ?? []).filter((s) => SOCIAL_ICONS[s.platform]);

@@ -13,10 +13,10 @@ import { AI_SEARCH_FAQS } from '@/data/faqData';
 import { getPageLayout, getSectionContent } from '@/lib/cms/pages';
 
 // the search bar and the page anchor the hero button jumps to
-function Search() {
+function Search({ locale }) {
   return (
     <section id="ai-search" className="py-10">
-      <AiSearchBar />
+      <AiSearchBar locale={locale} />
     </section>
   );
 }
@@ -91,7 +91,6 @@ const PREPARE = {
   },
 };
 
-const LOCALE = 'en'; // becomes dynamic when the /es and /pt routes exist
 const LOCKED = ['hero']; // always first, never hidden
 
 async function resolveOrder() {
@@ -116,9 +115,9 @@ async function resolveOrder() {
 }
 
 // the CMS text of one section, or null (the section then shows its built-in text)
-async function readSection(key, fields) {
+async function readSection(key, fields, locale) {
   try {
-    return await getSectionContent('ai-search', key, LOCALE, fields);
+    return await getSectionContent('ai-search', key, locale, fields);
   } catch (error) {
     console.error('CMS section read failed:', error.message);
     return null;
@@ -136,12 +135,13 @@ async function prepare(key, content) {
   }
 }
 
-export default async function AiSearchPage() {
+// `locale` is en, es or pt: the text comes in that language (English where a section has no translation yet)
+export default async function AiSearchPage({ locale = 'en' }) {
   const order = await resolveOrder();
   const contents = await Promise.all(
     order.map(async ({ key }) => {
       if (!FROM_CMS[key]) return null;
-      return prepare(key, await readSection(key, FROM_CMS[key]));
+      return prepare(key, await readSection(key, FROM_CMS[key], locale));
     }),
   );
 
@@ -151,7 +151,7 @@ export default async function AiSearchPage() {
         const Section = SECTIONS[key];
         // a connected section gets its CMS text as `content` (null = it shows its built-in text)
         const props = FROM_CMS[key] ? { content: contents[i] } : {};
-        return <Section key={key} {...props} />;
+        return <Section key={key} locale={locale} {...props} />;
       })}
     </main>
   );

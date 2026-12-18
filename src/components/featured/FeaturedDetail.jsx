@@ -4,13 +4,14 @@ import { MotionConfig, motion } from 'framer-motion';
 import { ArrowLeft, ChevronRight, ExternalLink, Home, ImageIcon, Maximize2 } from 'lucide-react';
 import { FEATURED_LIST_PATH } from '@/data/featuredData';
 import { LogoTile } from '@/components/featured/FeaturedGrid';
+import { withLocale } from '@/lib/i18n';
 
 /*
   item: one publication (see data/featuredData.js). host: 'qz.com' (shown in the frame's address bar).
   The screenshot of the page where it was published sits in a browser-style frame that scrolls inside
   itself, so a tall full-page screenshot works too.
 */
-export default function FeaturedDetail({ item, host }) {
+export default function FeaturedDetail({ item, host, locale = 'en' }) {
   const title = item.title || item.name;
   const text = item.description || item.summary;
 
@@ -28,7 +29,7 @@ export default function FeaturedDetail({ item, host }) {
             <ol className="flex flex-wrap items-center gap-1.5 text-sm text-slate-500 dark:text-white/60">
               <li>
                 <Link
-                  href="/"
+                  href={withLocale('/', locale)}
                   className="flex items-center gap-1.5 transition hover:text-[#B31942] dark:hover:text-[#ff8da0]"
                 >
                   <Home className="h-3.5 w-3.5" aria-hidden="true" />
@@ -40,7 +41,7 @@ export default function FeaturedDetail({ item, host }) {
               </li>
               <li>
                 <Link
-                  href={FEATURED_LIST_PATH}
+                  href={withLocale(FEATURED_LIST_PATH, locale)}
                   className="transition hover:text-[#B31942] dark:hover:text-[#ff8da0]"
                 >
                   As Featured
@@ -110,7 +111,7 @@ export default function FeaturedDetail({ item, host }) {
                 </a>
               )}
               <Link
-                href={FEATURED_LIST_PATH}
+                href={withLocale(FEATURED_LIST_PATH, locale)}
                 className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-semibold text-slate-700 transition hover:border-[#B31942]/40 hover:text-[#B31942] dark:border-white/20 dark:bg-white/5 dark:text-white dark:hover:text-[#ff8da0]"
               >
                 <ArrowLeft className="h-4 w-4" aria-hidden="true" />

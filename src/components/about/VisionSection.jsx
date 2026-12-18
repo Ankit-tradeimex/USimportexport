@@ -5,6 +5,7 @@ import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { Eye, Handshake, Lightbulb, ShieldCheck, TrendingUp } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
 import RichText from '@/components/common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -219,7 +220,7 @@ function PillarCard({ index, active, setActive, pillars }) {
 /* ------------------------------------------------------------------ */
 /* Section                                                             */
 /* ------------------------------------------------------------------ */
-export default function VisionSection({ content = null }) {
+export default function VisionSection({ content = null, locale = 'en' }) {
   const reduce = useReducedMotion();
   const x = content ?? {};
   const situation = {
@@ -282,7 +283,7 @@ export default function VisionSection({ content = null }) {
                   className="border-l-2 border-white/25 pl-5 text-[15px] leading-[1.85] text-white/75 sm:text-base"
                 />
                 <Link
-                  href={situation.cta.href}
+                  href={withLocale(situation.cta.href, locale)}
                   className="group mt-7 inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3.5 text-sm font-semibold text-[#0A1A4A] shadow-[0_10px_40px_rgba(124,196,255,0.3)] transition hover:scale-[1.03]"
                 >
                   {situation.cta.label}

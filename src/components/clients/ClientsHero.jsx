@@ -5,6 +5,7 @@ import { MotionConfig, animate, motion, useInView, useReducedMotion } from 'fram
 import { Check, ChevronRight, Home, Users } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
 import RichText from '@/components/common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 /* ------------------------------------------------------------------ */
 /* Content                                                             */
@@ -177,7 +178,7 @@ function ClientOrbit({ inner, outer, stat }) {
 /* ------------------------------------------------------------------ */
 /* Hero                                                                */
 /* ------------------------------------------------------------------ */
-export default function ClientsHero({ content = null }) {
+export default function ClientsHero({ content = null, locale = 'en' }) {
   const reduce = useReducedMotion();
   const c = build(content);
 
@@ -197,7 +198,7 @@ export default function ClientsHero({ content = null }) {
             <ol className="flex items-center gap-1.5 text-sm text-slate-500 dark:text-white/60">
               <li>
                 <Link
-                  href="/"
+                  href={withLocale('/', locale)}
                   className="flex items-center gap-1.5 transition hover:text-[#B31942] dark:hover:text-[#ff8da0]"
                 >
                   <Home className="h-3.5 w-3.5" aria-hidden="true" />
@@ -257,7 +258,7 @@ export default function ClientsHero({ content = null }) {
                 className="mt-8 flex flex-wrap items-center gap-3"
               >
                 <Link
-                  href={c.primary.href}
+                  href={withLocale(c.primary.href, locale)}
                   className="group inline-flex items-center gap-2 rounded-xl bg-[#0A3161] px-6 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.03] hover:bg-[#0c3d78] dark:bg-white dark:text-[#0A1A4A] dark:hover:bg-white/90"
                 >
                   {c.primary.label}
@@ -270,7 +271,7 @@ export default function ClientsHero({ content = null }) {
                   </motion.span>
                 </Link>
                 <Link
-                  href={c.secondary.href}
+                  href={withLocale(c.secondary.href, locale)}
                   className="inline-flex items-center rounded-xl border border-slate-300 bg-white px-6 py-3.5 text-sm font-medium text-slate-800 transition hover:border-slate-400 hover:bg-slate-50 dark:border-white/25 dark:bg-white/5 dark:text-white dark:backdrop-blur dark:hover:border-white/50 dark:hover:bg-white/10"
                 >
                   {c.secondary.label}

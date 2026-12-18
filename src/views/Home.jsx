@@ -71,10 +71,16 @@ const FROM_CMS = {
 // extra preparation of a section's content on the server, after it is read
 const PREPARE = {
   // the numbers strip comes from CMS -> Shared Content
-  hero: async (content) => ({ ...(content ?? {}), stats: (await getShared('numbers'))?.stats }),
+  hero: async (content, locale) => ({
+    ...(content ?? {}),
+    stats: (await getShared('numbers', {}, locale))?.stats,
+  }),
   // the example searches come from CMS -> Shared Content
-  search: async (content) => {
-    const [ai, live] = await Promise.all([getShared('ai_search'), getShared('live_search')]);
+  search: async (content, locale) => {
+    const [ai, live] = await Promise.all([
+      getShared('ai_search', {}, locale),
+      getShared('live_search', {}, locale),
+    ]);
     return {
       ...(content ?? {}),
       aiExamples: ai?.aiExamples,
@@ -83,13 +89,22 @@ const PREPARE = {
     };
   },
   // the FAQ section also gets its questions from CMS -> FAQs (Home group)
-  faq: async (content) => ({ ...(content ?? {}), faqs: await getFaqs('home', LOCALE) }),
+  faq: async (content, locale) => ({ ...(content ?? {}), faqs: await getFaqs('home', locale) }),
   // the As Featured rows get their logos from CMS -> As Featured
-  as_featured: async (content) => ({ ...(content ?? {}), items: await getHomeFeatured(LOCALE) }),
+  as_featured: async (content, locale) => ({
+    ...(content ?? {}),
+    items: await getHomeFeatured(locale),
+  }),
   // the Happy Clients wall gets its clients from CMS -> Happy Clients
-  happy_clients: async (content) => ({ ...(content ?? {}), clients: await getHomeClients(LOCALE) }),
+  happy_clients: async (content, locale) => ({
+    ...(content ?? {}),
+    clients: await getHomeClients(locale),
+  }),
   // the Testimonials slider gets its cards from the clients marked "Show as a testimonial"
-  testimonials: async (content) => ({ ...(content ?? {}), items: await getTestimonials(LOCALE) }),
+  testimonials: async (content, locale) => ({
+    ...(content ?? {}),
+    items: await getTestimonials(locale),
+  }),
   // each country card gets its flag picture, made on the server from the country code
   countries: (content) =>
     content && Array.isArray(content.items)
@@ -100,7 +115,6 @@ const PREPARE = {
       : content,
 };
 
-const LOCALE = 'en'; // becomes dynamic when the /es and /pt routes exist
 const LOCKED = ['hero']; // always first, never hidden
 
 async function resolveOrder() {
@@ -125,22 +139,23 @@ async function resolveOrder() {
 }
 
 // the CMS text of one section, or null (the section then shows its built-in text)
-async function readSection(key, fields = {}) {
+async function readSection(key, fields = {}, locale = 'en') {
   try {
-    return await getSectionContent('home', key, LOCALE, fields);
+    return await getSectionContent('home', key, locale, fields);
   } catch (error) {
     console.error('CMS section read failed:', error.message);
     return null;
   }
 }
 
-export default async function Home() {
+// `locale` is en, es or pt: the text comes in that language (English where a section has no translation yet)
+export default async function Home({ locale = 'en' }) {
   const order = await resolveOrder();
   const contents = await Promise.all(
     order.map(async ({ key }) => {
       if (!FROM_CMS[key]) return null;
-      const content = await readSection(key, FROM_CMS[key]);
-      return PREPARE[key] ? PREPARE[key](content) : content;
+      const content = await readSection(key, FROM_CMS[key], locale);
+      return PREPARE[key] ? PREPARE[key](content, locale) : content;
     }),
   );
 
@@ -150,7 +165,7 @@ export default async function Home() {
         const Section = SECTIONS[key];
         // a connected section gets its CMS text as `content` (null = it shows its built-in text)
         const props = FROM_CMS[key] ? { content: contents[i] } : {};
-        return <Section key={key} {...props} />;
+        return <Section key={key} locale={locale} {...props} />;
       })}
       <BlogSection /> {/* the blog is not part of the CMS, so it always stays last */}
     </>

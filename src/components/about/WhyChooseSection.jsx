@@ -92,7 +92,7 @@ export default function WhyChooseSection({ content = null }) {
           <div
             role="tablist"
             aria-label="Why choose USimportdata"
-            className="mt-10 flex gap-2 overflow-x-auto rounded-2xl border border-slate-200 bg-slate-50 p-1.5 sm:inline-flex dark:border-white/10 dark:bg-white/5"
+            className="mt-10 flex gap-2 overflow-x-auto w-full max-w-6xl rounded-2xl border border-slate-200 bg-slate-50 p-1.5 sm:inline-flex dark:border-white/10 dark:bg-white/5"
           >
             {tabs.map(({ id, label, Icon }, i) => {
               const on = id === active;

@@ -1,18 +1,25 @@
 'use client';
 
+import { Suspense } from 'react';
 import { usePathname } from 'next/navigation';
+import { splitLocale } from '@/lib/i18n';
 
-// "/es/about" and "/about/" both mean the page "/about"
-function cleanPath(pathname) {
-  const withoutLocale = pathname.replace(/^\/(es|pt)(?=\/|$)/, '') || '/';
-  return withoutLocale.length > 1 ? withoutLocale.replace(/\/$/, '') : withoutLocale;
+// adds the schema markup of CMS -> Schema that is set for the page being shown.
+// The address is only known when a visitor asks for the page, so it is read inside a Suspense.
+export default function SchemaMarkup({ items }) {
+  return (
+    <Suspense fallback={null}>
+      <Markup items={items} />
+    </Suspense>
+  );
 }
 
-// adds the schema markup of CMS -> Schema that is set for the page being shown
-export default function SchemaMarkup({ items }) {
-  const path = cleanPath(usePathname() || '/');
+function Markup({ items }) {
+  // "/es/about", "/en/about" and "/about" all mean the page "/about"
+  const { path } = splitLocale(usePathname() || '/');
+  const clean = path.length > 1 ? path.replace(/\/$/, '') : path;
   return items
-    .filter((item) => item.paths.includes(path))
+    .filter((item) => item.paths.includes(clean))
     .map((item, i) => (
       <script key={i} type="application/ld+json" dangerouslySetInnerHTML={{ __html: item.json }} />
     ));

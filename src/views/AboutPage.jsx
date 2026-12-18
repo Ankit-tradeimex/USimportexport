@@ -44,13 +44,12 @@ const FROM_CMS = {
 // extra preparation of a section's content on the server, after it is read
 const PREPARE = {
   // the years box shows the first box of the numbers strip (CMS -> Shared Content)
-  who_we_are: async (content) => ({
+  who_we_are: async (content, locale) => ({
     ...(content ?? {}),
-    years: (await getShared('numbers'))?.stats?.[0],
+    years: (await getShared('numbers', {}, locale))?.stats?.[0],
   }),
 };
 
-const LOCALE = 'en'; // becomes dynamic when the /es and /pt routes exist
 const LOCKED = ['hero']; // always first, never hidden
 
 async function resolveOrder() {
@@ -75,22 +74,23 @@ async function resolveOrder() {
 }
 
 // the CMS text of one section, or null (the section then shows its built-in text)
-async function readSection(key, fields) {
+async function readSection(key, fields, locale) {
   try {
-    return await getSectionContent('about', key, LOCALE, fields);
+    return await getSectionContent('about', key, locale, fields);
   } catch (error) {
     console.error('CMS section read failed:', error.message);
     return null;
   }
 }
 
-export default async function AboutPage() {
+// `locale` is en, es or pt: the text comes in that language (English where a section has no translation yet)
+export default async function AboutPage({ locale = 'en' }) {
   const order = await resolveOrder();
   const contents = await Promise.all(
     order.map(async ({ key }) => {
       if (!FROM_CMS[key]) return null;
-      const content = await readSection(key, FROM_CMS[key]);
-      return PREPARE[key] ? PREPARE[key](content) : content;
+      const content = await readSection(key, FROM_CMS[key], locale);
+      return PREPARE[key] ? PREPARE[key](content, locale) : content;
     }),
   );
 
@@ -99,7 +99,7 @@ export default async function AboutPage() {
       {order.map(({ key }, i) => {
         const Section = SECTIONS[key];
         const props = FROM_CMS[key] ? { content: contents[i] } : {};
-        return <Section key={key} {...props} />;
+        return <Section key={key} locale={locale} {...props} />;
       })}
     </main>
   );

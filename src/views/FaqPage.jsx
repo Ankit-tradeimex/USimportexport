@@ -79,11 +79,10 @@ const FROM_CMS = {
 const PREPARE = Object.fromEntries(
   Object.entries(BLOCKS).map(([key, b]) => [
     key,
-    async (content) => ({ ...(content ?? {}), faqs: await getFaqs(b.group, LOCALE) }),
+    async (content, locale) => ({ ...(content ?? {}), faqs: await getFaqs(b.group, locale) }),
   ]),
 );
 
-const LOCALE = 'en'; // becomes dynamic when the /es and /pt routes exist
 const LOCKED = ['hero']; // always first, never hidden
 
 async function resolveOrder() {
@@ -107,9 +106,9 @@ async function resolveOrder() {
   ].filter((item) => item.visible);
 }
 
-async function readSection(key, fields) {
+async function readSection(key, fields, locale) {
   try {
-    return await getSectionContent('faqs', key, LOCALE, fields);
+    return await getSectionContent('faqs', key, locale, fields);
   } catch (error) {
     console.error('CMS section read failed:', error.message);
     return null;
@@ -117,27 +116,30 @@ async function readSection(key, fields) {
 }
 
 // a failed extra step must not break the page: the block then shows its built-in questions
-async function prepare(key, content) {
+async function prepare(key, content, locale) {
   if (!PREPARE[key]) return content;
   try {
-    return await PREPARE[key](content);
+    return await PREPARE[key](content, locale);
   } catch (error) {
     console.error('CMS section prepare failed:', error.message);
     return content;
   }
 }
 
-export default async function FaqPage() {
+// `locale` is en, es or pt: the text comes in that language (English where a section has no translation yet)
+export default async function FaqPage({ locale = 'en' }) {
   const order = await resolveOrder();
   const contents = await Promise.all(
-    order.map(async ({ key }) => prepare(key, await readSection(key, FROM_CMS[key]))),
+    order.map(async ({ key }) =>
+      prepare(key, await readSection(key, FROM_CMS[key], locale), locale),
+    ),
   );
 
   return (
     <main>
       {order.map(({ key }, i) => {
         const Section = SECTIONS[key];
-        return <Section key={key} content={contents[i]} />;
+        return <Section key={key} locale={locale} content={contents[i]} />;
       })}
     </main>
   );

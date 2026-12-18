@@ -5,6 +5,7 @@ import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Smile } from 'lucide-react';
 import { CLIENTS_HOME, CLIENTS_PATH } from '@/data/happyClientsData';
 import RichText from '../common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 /*
   Home section "Happy Clients": a wall of client logos. A spotlight moves from logo to logo
@@ -78,7 +79,12 @@ function Tile({ client, on, onEnter }) {
 }
 
 // `content` is the published Happy Clients text from the CMS (and `content.clients`, the client list), or null
-export default function HappyClients({ items = CLIENTS_HOME, limit = 12, content = null }) {
+export default function HappyClients({
+  items = CLIENTS_HOME,
+  limit = 12,
+  content = null,
+  locale = 'en',
+}) {
   const reduce = useReducedMotion();
   const badge = pick(content, 'badge');
   const heading = pick(content, 'heading');
@@ -146,7 +152,7 @@ export default function HappyClients({ items = CLIENTS_HOME, limit = 12, content
             />
 
             <Link
-              href={CLIENTS_PATH}
+              href={withLocale(CLIENTS_PATH, locale)}
               className="group mt-8 inline-flex items-center gap-2 rounded-full bg-linear-to-r from-[#B31942] to-[#0A3161] px-8 py-3.5 text-sm font-semibold text-white shadow-lg transition hover:scale-[1.04]"
             >
               {buttonLabel}

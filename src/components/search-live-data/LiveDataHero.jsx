@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { HiArrowLongRight } from 'react-icons/hi2';
 import RichText from '@/components/common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 // the text typed in the CMS, or the built-in text when the CMS has none
 const pick = (value, fallback) =>
@@ -214,7 +215,7 @@ const DEFAULT_HIGHLIGHTS = [
 ];
 
 // content: the Search Live Data hero text from the CMS (or null = the built-in text)
-export default function LiveDataHero({ content = null }) {
+export default function LiveDataHero({ content = null, locale = 'en' }) {
   const x = content ?? {};
   const c = {
     crumb: pick(x.crumb, 'Search Live Data'),
@@ -262,7 +263,7 @@ export default function LiveDataHero({ content = null }) {
             <ol className="inline-flex items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-400 dark:backdrop-blur">
               <li>
                 <Link
-                  href="/"
+                  href={withLocale('/', locale)}
                   className="inline-flex items-center gap-1 transition-colors hover:text-neutral-900 dark:hover:text-white"
                 >
                   <Home className="h-3.5 w-3.5" aria-hidden="true" />
@@ -324,7 +325,7 @@ export default function LiveDataHero({ content = null }) {
                   </span>
                 </Link>
                 <Link
-                  href={c.secondaryLink}
+                  href={withLocale(c.secondaryLink, locale)}
                   className="inline-flex items-center gap-2 rounded-lg border border-neutral-200 bg-white px-5 py-3 text-sm font-medium text-neutral-900 transition hover:bg-neutral-50 dark:border-white/15 dark:bg-white/5 dark:text-white dark:backdrop-blur dark:hover:border-white/30 dark:hover:bg-white/10"
                 >
                   {c.secondaryLabel}

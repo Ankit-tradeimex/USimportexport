@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { MotionConfig, motion } from 'framer-motion';
 import { ChevronRight, Home, Newspaper } from 'lucide-react';
 import RichText from '@/components/common/RichText';
+import { withLocale } from '@/lib/i18n';
 
 // the text typed in the CMS, or the built-in text when the CMS has none
 const pick = (value, fallback) =>
@@ -12,7 +13,7 @@ const DEFAULT_INTRO =
   '<p>USImportData.com has been referenced by leading global media platforms, financial publications, and policy analysts for accurate, shipment-level trade data, market intelligence, verified databases, and actionable import-export insights.</p>';
 
 // content: the As Featured page text from the CMS (or null). content.intro is the Home As Featured paragraph.
-export default function FeaturedListHero({ count, content = null }) {
+export default function FeaturedListHero({ count, content = null, locale = 'en' }) {
   const heading = pick(content?.heading, 'As Featured On');
   const unit = pick(content?.countLabel, 'publications');
   const intro = pick(content?.intro, DEFAULT_INTRO);
@@ -36,7 +37,10 @@ export default function FeaturedListHero({ count, content = null }) {
           <nav aria-label="Breadcrumb" className="mb-12">
             <ol className="flex flex-wrap items-center gap-1.5 text-sm text-white/70">
               <li>
-                <Link href="/" className="flex items-center gap-1.5 transition hover:text-white">
+                <Link
+                  href={withLocale('/', locale)}
+                  className="flex items-center gap-1.5 transition hover:text-white"
+                >
                   <Home className="h-3.5 w-3.5" aria-hidden="true" />
                   Home
                 </Link>

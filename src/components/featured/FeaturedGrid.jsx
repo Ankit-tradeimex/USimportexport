@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { MotionConfig, motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { featuredPath } from '@/data/featuredData';
+import { withLocale } from '@/lib/i18n';
 
 /* the publication's logo on a white tile (it stays white in dark mode so dark logos stay readable) */
 export function LogoTile({ item, className = '' }) {
@@ -34,7 +35,7 @@ const rise = {
 };
 
 // items: featured publications. Every card opens that publication's detail page.
-export default function FeaturedGrid({ items, cardLabel = 'Read Full Coverage' }) {
+export default function FeaturedGrid({ items, cardLabel = 'Read Full Coverage', locale = 'en' }) {
   return (
     <MotionConfig reducedMotion="user">
       <motion.ul
@@ -47,7 +48,7 @@ export default function FeaturedGrid({ items, cardLabel = 'Read Full Coverage' }
         {items.map((item) => (
           <motion.li key={item.slug} variants={rise}>
             <Link
-              href={featuredPath(item.slug)}
+              href={withLocale(featuredPath(item.slug), locale)}
               className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm transition duration-300 hover:-translate-y-1.5 hover:border-[#B31942]/40 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B31942] dark:border-white/10 dark:bg-transparent dark:bg-linear-to-br dark:from-white/[0.12] dark:to-white/[0.03] dark:shadow-none dark:backdrop-blur-xl"
             >
               <LogoTile item={item} className="h-36 w-full" />
