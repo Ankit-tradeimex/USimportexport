@@ -1,7 +1,9 @@
 'use client';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { MotionConfig, motion, useReducedMotion } from 'framer-motion';
 import { ArrowLeft, Compass, Database, FileText, Search, Ship } from 'lucide-react';
+import { parseCompanySlug, parseTermSlug, productName } from '@/lib/dataSlug';
 
 // the pages a visitor is most likely to want instead. Sample wording, needs your review.
 const LINKS = [
@@ -26,9 +28,31 @@ const LINKS = [
 ];
 
 const DIGITS = ['4', '0', '4'];
+// '/data/us-oil-import-data' or '/company/us-oil-importer' -> { what: 'Oil' }, so the 404 can say what was searched.
+// Any other address -> null (the normal 404 text).
+function searchedFrom(pathname) {
+  const [, kind, raw] = String(pathname || '').split('/');
+  if (kind !== 'data' && kind !== 'company') return null;
+
+  let slug = raw || '';
+  try {
+    slug = decodeURIComponent(slug);
+  } catch {
+    // keep the raw text
+  }
+
+  const term = kind === 'data' ? parseTermSlug(slug) : parseCompanySlug(slug);
+  const what = term
+    ? [productName(term.product), term.hs ? `HS code ${term.hs}` : ''].filter(Boolean).join(' / ')
+    : '';
+
+  return { what };
+}
 
 export default function NotFoundView() {
   const reduce = useReducedMotion();
+  const pathname = usePathname();
+  const searched = searchedFrom(pathname);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -80,7 +104,7 @@ export default function NotFoundView() {
             transition={{ duration: 0.55, delay: 0.5 }}
             className="mt-6 text-2xl font-semibold tracking-tight text-slate-900 sm:text-3xl dark:text-white"
           >
-            This page drifted off the map
+            {searched ? 'No results found' : 'This page drifted off the map'}
           </motion.h1>
 
           <motion.p
@@ -89,8 +113,31 @@ export default function NotFoundView() {
             transition={{ duration: 0.55, delay: 0.6 }}
             className="mt-3 max-w-md text-base leading-relaxed text-slate-600 dark:text-white/70"
           >
-            The address may have changed, or the page was removed. Try one of the pages below, or
-            start again from the home page.
+            {' '}
+            {searched ? (
+              <>
+                We could not find any records
+                {searched.what && (
+                  <>
+                    {' '}
+                    for <strong className="text-slate-900 dark:text-white">{searched.what}</strong>
+                  </>
+                )}
+                . Try a different product or HS code, or{' '}
+                <Link
+                  href="/contact-us"
+                  className="font-semibold text-[#B31942] hover:underline dark:text-[#ff8da0]"
+                >
+                  contact us
+                </Link>{' '}
+                and we will help you.
+              </>
+            ) : (
+              <>
+                The address may have changed, or the page was removed. Try one of the pages below,
+                or start again from the home page.
+              </>
+            )}
           </motion.p>
 
           <motion.div

@@ -7,6 +7,7 @@ import SchemaMarkup from '@/components/common/SchemaMarkup';
 import { getNavigation } from '@/lib/cms/navigation';
 import { getSchemas } from '@/lib/cms/schema';
 import { getSettings } from '@/lib/cms/settings';
+import EnquiryDialog from '../contact/EnquiryDialog';
 
 const inter = Inter({
   subsets: ['latin'],
@@ -81,6 +82,7 @@ export default async function RootFrame({ locale, children }) {
       <body className={`${inter.variable} ${plusJakarta.variable}`}>
         <Analytics id={settings.analyticsId} />
         <SchemaMarkup items={schemas} />
+        <EnquiryDialog />
         <ThemeProvider>
           <Header nav={nav.header ?? []} settings={settings} locale={locale} />
           {children}

@@ -96,6 +96,8 @@ export default function LiveSearchBenefits({ content = null }) {
     shipLabel: pick(x.shipLabel, 'Sample shipments'),
     ships: pick(x.ships, '2.1M'),
   };
+  // the CMS editor saves HTML. Plain built-in text has no tags, so wrap it.
+  const asHtml = (t) => (/<\w+[^>]*>/.test(t) ? t : `<p>${t}</p>`);
   // the four cards keep their icon and colour; the CMS changes their words
   const items = benefits.map((b, i) => ({
     ...b,
@@ -260,9 +262,9 @@ export default function LiveSearchBenefits({ content = null }) {
                     {benefit.title}
                   </h3>
 
-                  <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
-                    {benefit.description}
-                  </p>
+                  <div className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                    <RichText html={asHtml(benefit.description)} />
+                  </div>
                 </motion.div>
               );
             })}

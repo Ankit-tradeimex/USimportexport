@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { X } from 'lucide-react';
 import ContactForm from '@/components/contact/ContactForm';
@@ -17,7 +17,7 @@ export default function EnquiryDialog() {
   const panel = useRef(null);
   const opener = useRef(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const onOpen = () => {
       opener.current = document.activeElement; // remember the button, to give focus back on close
       setOpen(true);
@@ -27,7 +27,7 @@ export default function EnquiryDialog() {
     return () => window.removeEventListener(OPEN_EVENT, onOpen);
   }, []);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return undefined;
 
     const previousOverflow = document.body.style.overflow;

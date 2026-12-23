@@ -396,7 +396,7 @@ export default function DataResults({ ctx, heading, chips, rows, total, chart, p
                     {total > rows.length && <Unlock total={total} />}
                   </>
                 ) : (
-                  <DataCharts chart={chart} />
+                  <DataCharts ctx={ctx} />
                 )}
               </div>
             </>

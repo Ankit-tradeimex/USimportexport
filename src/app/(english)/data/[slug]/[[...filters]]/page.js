@@ -9,7 +9,8 @@ import DataFacets from '@/components/data-page/DataFacets';
 import { DASHBOARD } from '@/lib/dashboard';
 import { dataPath, parseFilters, parseTermSlug, productName } from '@/lib/dataSlug';
 
-import { TEASER_ROWS, getTradeData, resolveFilters } from '@/data/tradeDataSample';
+import { TEASER_ROWS } from '@/data/tradeDataSample';
+import { filterNames, getTradeDataApi } from '@/lib/tradeApi';
 
 import { buildFaqs, buildMeta } from '@/data/dataPageText';
 
@@ -22,15 +23,13 @@ const SITE_URL = 'https://usimportdata.com';
 */
 
 // Load data after route params have been resolved.
-function loadRoute({ slug, filters = [] }) {
+async function loadRoute({ slug, filters = [] }) {
   const term = parseTermSlug(slug);
   const f = parseFilters(filters);
 
   if (!term || !f) return null;
 
-  const names = resolveFilters(term.role, f.country, f.port);
-
-  if (!names) return null;
+  const names = filterNames(f.country, f.port);
 
   // Redirect incorrect URL formats to their canonical version.
   const canonical = dataPath({
@@ -46,11 +45,7 @@ function loadRoute({ slug, filters = [] }) {
   }
 
   // API call goes here later.
-  const data = getTradeData({
-    ...term,
-    country: f.country,
-    port: f.port,
-  });
+  const data = await getTradeDataApi(term.role, term.hs, term.product, f.country, f.port);
 
   const meta = buildMeta({
     ...term,
@@ -65,12 +60,13 @@ function loadRoute({ slug, filters = [] }) {
 export async function generateMetadata({ params }) {
   const routeParams = await params;
 
-  const r = loadRoute({
+  const r = await loadRoute({
     ...routeParams,
     filters: routeParams.filters ?? [],
   });
 
   if (!r || r.redirect) return {};
+  if (r.data.total === 0 && !r.data.unavailable) return {};
 
   return {
     title: `${r.meta.title} | USImportdata`,
@@ -95,7 +91,7 @@ export default function Page({ params }) {
 async function DataPageContent({ params }) {
   const routeParams = await params;
 
-  const r = loadRoute({
+  const r = await loadRoute({
     ...routeParams,
     filters: routeParams.filters ?? [],
   });
@@ -103,6 +99,8 @@ async function DataPageContent({ params }) {
   if (!r) notFound();
 
   if (r.redirect) permanentRedirect(r.redirect);
+  // a real "0 results" answer from the API: a true 404 (no page is created or indexed)
+  if (r.data.total === 0 && !r.data.unavailable) notFound();
 
   const { term, f, data, meta } = r;
   const { role, hs, product } = term;
@@ -171,7 +169,7 @@ async function DataPageContent({ params }) {
         perPage={TEASER_ROWS}
       />
 
-      {data.total > 0 && <DataFacets ctx={ctx} facets={data.facets} />}
+      {data.facets.countries.length > 0 && <DataFacets ctx={ctx} facets={data.facets} />}
 
       <FaqSection
         faqs={buildFaqs(term)}

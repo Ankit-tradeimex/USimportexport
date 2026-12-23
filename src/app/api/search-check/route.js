@@ -39,24 +39,40 @@ export async function GET(req) {
       throw new Error('TRADE_API_URL is not configured.');
     }
 
-    const response = await fetch(`${apiUrl.replace(/\/+$/, '')}/api/search/data`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'application/json',
-      },
-      body: JSON.stringify({
-        tradeType,
-        entityType: resultType,
-        productDesc: product,
-        hsCode: hs,
-        filters: {
-          country,
-          port,
+    // companies and shipment data are two different endpoints on the backend
+    const isCompany = resultType === 'company';
+
+    const response = await fetch(
+      `${apiUrl.replace(/\/+$/, '')}${isCompany ? '/api/search/company' : '/api/search/data'}`,
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
         },
-      }),
-      cache: 'no-store',
-    });
+        body: JSON.stringify(
+          isCompany
+            ? {
+                tradeType,
+                entityType: 'company',
+                productDesc: product,
+                hsCode: hs,
+                companyName: '',
+              }
+            : {
+                tradeType,
+                entityType: 'data',
+                productDesc: product,
+                hsCode: hs,
+                filters: {
+                  country,
+                  port,
+                },
+              },
+        ),
+        cache: 'no-store',
+      },
+    );
 
     if (!response.ok) {
       console.error('Trade API status:', response.status);
@@ -71,18 +87,17 @@ export async function GET(req) {
 
     if (!apiResult.success) {
       return NextResponse.json(
-        {
-          found: false,
-          error: apiResult.message || 'Search failed.',
-        },
-        { headers },
+        { error: 'Search is not available right now. Please try again.' },
+        { status: 502, headers },
       );
     }
 
     const data = apiResult.data ?? {};
     const results = Array.isArray(data.results) ? data.results : [];
 
-    const found = results.length > 0 || Number(data.totalRecords) > 0;
+    // the data endpoint sends totalRecords, the company endpoint sends totalCounts
+    const apiTotal = Number(data.totalRecords) || Number(data.totalCounts) || 0;
+    const found = results.length > 0 || apiTotal > 0;
 
     // Only accept a relative URL from the backend.
     const destination =
@@ -97,7 +112,7 @@ export async function GET(req) {
       {
         found,
         url: found ? destination : null,
-        totalRecords: data.totalRecords ?? results.length,
+        totalRecords: apiTotal || results.length,
         message: found ? apiResult.message : 'No matching records found.',
       },
       { headers },

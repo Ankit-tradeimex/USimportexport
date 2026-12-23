@@ -8,7 +8,8 @@ import CompanyList from '@/components/company/CompanyList';
 import { DASHBOARD } from '@/lib/dashboard';
 import { companyPath, parseCompanySlug } from '@/lib/dataSlug';
 
-import { COMPANY_PER_PAGE, getCompanyData } from '@/data/companySample';
+import { COMPANY_PER_PAGE } from '@/data/companySample';
+import { getCompanyDataApi } from '@/lib/tradeApi';
 import { buildFaqs, buildMeta, termLabel } from '@/data/companyPageText';
 
 const SITE_URL = 'https://usimportdata.com';
@@ -20,7 +21,7 @@ const SITE_URL = 'https://usimportdata.com';
 */
 
 // Load data after route params have been resolved.
-function loadRoute({ slug }) {
+async function loadRoute({ slug }) {
   const term = parseCompanySlug(slug);
   if (!term) return null;
 
@@ -29,15 +30,16 @@ function loadRoute({ slug }) {
   if (canonical !== `/company/${slug}`) return { redirect: canonical };
 
   // API call goes here later.
-  const data = getCompanyData(term);
+  const data = await getCompanyDataApi(term.role, term.hs, term.product);
   const meta = buildMeta(term);
 
   return { term, canonical, data, meta };
 }
 
 export async function generateMetadata({ params }) {
-  const r = loadRoute(await params);
+  const r = await loadRoute(await params);
   if (!r || r.redirect) return {};
+  if (r.data.total === 0 && !r.data.unavailable) return {};
 
   return {
     title: `${r.meta.title} | USImportdata`,
@@ -56,10 +58,12 @@ export default function Page({ params }) {
 }
 
 async function CompanyPageContent({ params }) {
-  const r = loadRoute(await params);
+  const r = await loadRoute(await params);
 
   if (!r) notFound();
   if (r.redirect) permanentRedirect(r.redirect);
+  // a real "0 results" answer from the API: your 404 page shows "No results found"
+  if (r.data.total === 0 && !r.data.unavailable) notFound();
 
   const { term, data, meta } = r;
   const { role, hs, product } = term;
