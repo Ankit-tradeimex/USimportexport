@@ -88,6 +88,7 @@ export default async function RootFrame({ locale, children }) {
           {children}
           <Footer nav={nav} settings={settings} locale={locale} />
         </ThemeProvider>
+        <Script src={`//code.tidio.co/sdzqyzkqyjktbhjlcr0v8xbgipvxwtc9.js`} strategy="lazyOnload" />
       </body>
     </html>
   );

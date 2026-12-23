@@ -277,7 +277,7 @@ export default function Footer({ onChatClick, nav = {}, settings = {}, locale = 
         </div>
       </div>
 
-      <ChatButton onClick={onChatClick} />
+      {/* <ChatButton onClick={onChatClick} /> */}
     </footer>
   );
 }
